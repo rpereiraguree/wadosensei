@@ -47,7 +47,7 @@ const TABS=[['aulas','Início','<rect x="3" y="3" width="8" height="10" rx="2"/>
   ['atletas','Atletas','<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6"/>'],
   ['testes','Testes','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'],
   ['mais','Mais','<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>']];
-const MAIS_SUB=['premios','secretaria','lotacao','contas','config','geral','dados','horarios','mensagens'];const SEC_SUB=['lotacao','contas','geral','horarios'];
+const MAIS_SUB=['premios','secretaria','lotacao','contas','config','geral','dados','horarios','mensagens','quotas'];const SEC_SUB=['lotacao','contas','geral','horarios','config','quotas'];
 function render(){
   const hdr=$('#hdr'),nav=$('#tabs'),view=$('#view');
   if(!DB.authReady){hdr.innerHTML='<h1>Wado Sensei</h1>';nav.innerHTML='';view.innerHTML='<div class="empty">A carregar…</div>';return}
@@ -70,6 +70,7 @@ function render(){
 const V={};
 const empty=t=>`<div class="empty">${t}</div>`;
 const back=t=>`<h2 class="ptitle">${t}</h2>`;
+const headAct=(t,act,lab)=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px"><h2 class="ptitle" style="margin:0">${t}</h2><button class="btn sm ghost" data-a="${act}">⚙ ${lab}</button></div>`;
 
 V.welcome=()=>`<div class="card"><h2>Bem-vindo, Sensei</h2><p>Ainda não há clubes nesta conta. Posso criar já os dois clubes com tudo o que definimos: horários, turmas, valores e descontos.</p><p class="sm">Depois importa os atletas e o histórico de 25/26 em <b>Mais → Dados e backup → Importar backup</b>, com o ficheiro <b>cart-2025-26.json</b> (guardado só contigo, nunca no GitHub).</p>
   <button class="btn block" data-a="seedAll">Criar Cart Wado Karaté + Flexgym</button><button class="btn ghost block" data-a="newClub">Começar com um clube vazio</button>
@@ -244,7 +245,8 @@ function athDebt(a){const cd=CD(),k=K(),cx=ctx(),M=META(),t=today();const items=
   for(const ev of Object.values(cx.events)){const x=ev.atl?.[a.id];if(x&&x.estado==='falta'&&+ev.valor)items.push({tipo:'ev',ev,v:+(x.v??ev.valor)||0})}
   return{items,total:L.round2(items.reduce((s,x)=>s+x.v,0))}}
 V.atletas=()=>{const u=UI.ath;return `<div class="row gap"><input placeholder="Procurar nome ou nº FNKP/AWIKP" value="${esc(u.q)}" data-i="athQ"><button class="btn" data-a="newAth">+ Novo</button></div>
-  <div class="chips">${[['ins','Inscritos '+seasonLabel(K())],['deve','Em falta'],['out','Não inscritos'],['all','Todos']].map(([v,l])=>`<button class="chip ${u.f===v?'on':''}" data-a="athF" data-f="${v}">${l}</button>`).join('')}<button class="chip" data-a="importList">Importar lista</button><button class="chip" data-a="tab" data-t="aniv">🎂 Aniversários no calendário</button></div>
+  <div class="seg">${[['ins','Inscritos'],['deve','Em falta'],['out','Não inscritos'],['all','Todos']].map(([v,l])=>`<button class="${u.f===v?'on':''}" data-a="athF" data-f="${v}">${l}</button>`).join('')}</div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin:-2px 0 8px"><button class="btn sm ghost" data-a="importList">⤓ Importar lista</button><button class="btn sm ghost" data-a="tab" data-t="aniv">🎂 Aniversários</button></div>
   ${u.f==='deve'?`<div class="chips sub">${[['','Todos'],['mens','Mensalidades'],['fee','Quotas e seguro'],['ev','Eventos']].map(([v,l])=>`<button class="chip ${(u.dt||'')===v?'on':''}" data-a="athDT" data-v="${v}">${l}</button>`).join('')}</div>`:''}<div id="athList">${athList()}</div>`};
 function athList(){const u=UI.ath,k=K(),cd=CD(),q=u.q.trim().toLowerCase(),m=curMonth(k),cx=ctx(),graus=META().graus||[];const tm=today().slice(0,7);const left=a=>{const e=L.enr(a,k);return e&&e.ate&&e.ate<tm?1:0};const st=L.attStats(cd,cx,L.seasonRange(k).from,L.seasonRange(k).to,+cd.cfg?.pesoJ||0.2);
   const debt={};const D=a=>debt[a.id]||(debt[a.id]=athDebt(a));
@@ -275,6 +277,7 @@ function renderAth(){if(UI.draft?.kind!=='ath')return;const{a,isNew}=UI.draft,k=
     <div class="grid2"><div><label>Nome curto</label><input value="${esc(a.curto)}" placeholder="${esc(L.shortName(a.nome))}" data-i="af" data-k="curto"></div><div><label>Nº FNKP</label><input value="${esc(a.fnkp)}" data-i="af" data-k="fnkp" inputmode="numeric"></div>
     <div><label>Nº AWIKP</label><input value="${esc(a.awikp||'')}" data-i="af" data-k="awikp" inputmode="numeric"></div><div><label>Nº Cartão de Cidadão</label><input value="${esc(a.cc||'')}" data-i="af" data-k="cc" autocomplete="off"></div>
     <div><label>Nascimento</label><input type="date" value="${esc(a.nasc)}" data-c="af" data-k="nasc"></div><div><label>Idade / escalão</label><div class="ro">${a.nasc?L.ageAt(a.nasc,today())+' anos · '+L.escalao(a.nasc,k):'—'}</div></div>
+    <div style="grid-column:1/-1"><label>Sexo</label><div class="seg" style="margin-top:4px"><button class="${a.sexo==='M'?'on':''}" data-a="afSet" data-k="sexo" data-v="M">Masculino</button><button class="${a.sexo==='F'?'on':''}" data-a="afSet" data-k="sexo" data-v="F">Feminino</button></div></div>
     <div><label>Encarregado / contacto</label><input value="${esc(a.enc)}" data-i="af" data-k="enc"></div><div><label>Telemóvel</label><input value="${esc(a.tel)}" data-i="af" data-k="tel" inputmode="tel"></div></div>
     <label>Mensagens por</label><div class="chips">${[['wa','WhatsApp'],['sms','SMS']].map(([v,l])=>`<button class="chip ${(a.canal||'wa')===v?'on':''}" data-a="afCanal" data-v="${v}">${l}</button>`).join('')}${a.tel&&!isNew?`<button class="chip" data-a="contact">Contactar</button>`:''}</div>
     <div class="grid2"><div><label>Irmãos no karaté (família)</label><input value="${esc(a.irmaos)}" list="grps" data-i="af" data-k="irmaos" placeholder="ex.: Saavedra"><datalist id="grps">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}</datalist></div>
@@ -327,20 +330,11 @@ function renderImp(){const d=UI.draft,rows=L.parseAthleteList(d.text);
   <div id="impPrev" class="muted sm">${rows.length} atleta(s) reconhecido(s)</div></div><button class="btn block" data-a="doImport">Importar</button>`)}
 
 /* ---------- CONTAS ---------- */
-V.contas=()=>{const cd=CD();const opts=cd.modelo==='gestao'?[['mens','Mês'],['epoca','Época'],['poup',cd.cfg?.poupNome||'Poupança'],['quotas','Quotas e taxas'],['todos','Todos os clubes']]:[['rem','Remuneração'],['quotas','Quotas e taxas'],['todos','Todos os clubes']];
+V.contas=()=>{const cd=CD();const opts=cd.modelo==='gestao'?[['mens','Mês'],['epoca','Época'],['todos','Todos os clubes']]:[['rem','Remuneração'],['todos','Todos os clubes']];
   if(!opts.find(o=>o[0]===UI.con.v))UI.con.v=opts[0][0];
-  return back('Contas')+`<button class="btn ghost block" data-a="openValores" style="margin-bottom:10px">⚙ ${cd.modelo==='gestao'?'Mensalidades, descontos e divisão das receitas':'Remuneração'}</button><div class="chips">${opts.map(([v,l])=>`<button class="chip ${UI.con.v===v?'on':''}" data-a="conV" data-v="${v}">${esc(l)}</button>`).join('')}</div>`+CV[UI.con.v]()};
-V.lotacao=()=>back('Lotação')+(lotCard()||`<div class="card"><p class="muted sm">Este clube ainda não tem horário definido.</p></div>`);
+  return headAct('Contas','openValores','Valores')+`<div class="seg" style="margin-top:0">${opts.map(([v,l])=>`<button class="${UI.con.v===v?'on':''}" data-a="conV" data-v="${v}">${esc(l)}</button>`).join('')}</div>`+CV[UI.con.v]()};
 const CV={};
 function ctxOf(cid){const c=DB.clubs[cid];return{athletes:c.athletes,sessions:c.sessions,payments:c.payments,receitas:c.receitas,fees:c.fees,events:c.events,ledger:c.ledger,awards:c.awards,tests:c.tests,mp:L.monthPres(c.sessions)}}
-function slotStats(){const cd=CD(),k=K(),m=curMonth(k);const h=L.hist(cd.horarios,today())||cd.horarios?.[cd.horarios.length-1];
-  return (h?.slots||[]).slice().sort((a,b)=>(+a.wd||7)-(+b.wd||7)||(a.ini<b.ini?-1:1)).map(s=>{const n=athsIn(k,s.t,m).filter(a=>(L.enr(a,k).dias||[]).includes(+s.wd)).length;const lot=+s.lot||0;return{s,n,lot,vagas:lot?lot-n:null}})}
-function capacity(){const cd=CD(),k=K(),m=curMonth(k),cx=ctx();const sl=slotStats();const byT={};
-  for(const x of sl){const t=byT[x.s.t]||(byT[x.s.t]={seats:0,ok:true});if(!x.lot)t.ok=false;t.seats+=x.lot}
-  let cap=0,ok=true;for(const t of cd.turmas){const st=byT[t.id];if(!st){continue}if(!st.ok)ok=false;const as=athsIn(k,t.id,m);const fm=as.length?as.reduce((s,a)=>s+L.freqAt(L.enr(a,k),m),0)/as.length:2;cap+=st.seats/Math.max(1,Math.min(fm,(sl.filter(x=>x.s.t===t.id).length)||1))}
-  const now=athsIn(k,'',m).length;
-  let avg=0;if(cd.modelo==='gestao'){const ms=(cd.epocas[k].meses||[]).filter(x=>x<=today().slice(0,7)).reverse();for(const mm of ms){const p=cx.payments[mm]||{};const v=Object.values(p).filter(x=>x.s==='P');if(v.length){avg=v.reduce((s,x)=>s+(+x.v||0),0)/v.length;break}}if(!avg){const vv=L.hist(cd.cfg?.valores,today().slice(0,7))||{};avg=+vv[2]||0}}else avg=+cd.cfg?.valorAluno||0;
-  return{sl,cap:Math.round(cap),ok,now,avg:L.round2(avg)}}
 function lotCard(){const cd=CD();const c=capacity();if(!c.sl.length)return '';
   const pct=+L.hist(cd.cfg?.pctEspaco,today().slice(0,7))?.v||0;const ges=cd.modelo==='gestao';const recNow=c.now*c.avg,recCap=c.cap*c.avg;
   return `<div class="card"><div class="ch"><h3>Alunos e vagas por treino</h3><button class="btn sm ghost" data-a="simOpen">Simulador</button></div>
@@ -349,13 +343,97 @@ function lotCard(){const cd=CD();const c=capacity();if(!c.sl.length)return '';
     <table class="tbl"><thead><tr><th></th><th>Hoje</th><th>Sala cheia</th></tr></thead><tbody><tr><td>Receita/mês</td><td>${eur(recNow)}</td><td>${eur(recCap)}</td></tr>
     ${ges?`<tr><td>${esc(cd.cfg?.entNome||'Espaço')} (${pct}%)</td><td>${eur(recNow*pct/100)}</td><td>${eur(recCap*pct/100)}</td></tr><tr><td>Treinador</td><td>${eur(recNow*(1-pct/100))}</td><td>${eur(recCap*(1-pct/100))}</td></tr>`:''}</tbody></table>
     <p class="muted sm">Estimativa: a média real já inclui descontos, irmãos e isentos.${ges?' Antes da poupança mensal.':''}</p>`:`<p class="muted sm">Define a lotação de cada treino em Mais → Definições do clube → Horários para ver as vagas e a receita com a sala cheia.</p>`}</div>`}
-CV.lot=()=>lotCard();
+/* ---------- HORÁRIOS · LOTAÇÃO · SIMULADOR (v2) ---------- */
+const TCOL=['#7F77DD','#1D9E75','#D85A30','#378ADD','#D4537E','#BA7517'];
+const tCol=id=>TCOL[Math.max(0,(CD().turmas||[]).findIndex(t=>t.id===id))%TCOL.length];
+const WDORD=[1,2,3,4,5,6,0];
+function curHorIdx(hs){let i=-1;hs.forEach((h,j)=>{if(h.desde<=today())i=j});return i<0?0:i}
+const stpBtn='background:none;border:0;color:inherit;font-size:17px;line-height:1;padding:4px 10px;cursor:pointer';
+function stepper(act,si,v){return `<span style="display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px"><button style="${stpBtn}" data-a="${act}" data-si="${si}" data-d="-1" aria-label="Menos">−</button><b style="min-width:22px;text-align:center">${v||'—'}</b><button style="${stpBtn}" data-a="${act}" data-si="${si}" data-d="1" aria-label="Mais">+</button></span>`}
+function occRow(x,act,lot,first){const pct=lot?x.n/lot:0;const col=lot&&x.n>=lot?'#E24B4A':pct>=.75?'#EF9F27':tCol(x.s.t);const v=lot?lot-x.n:null;
+  return `<div style="padding:9px 0;${first?'':'border-top:1px solid var(--line)'}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px"><span>${DOW[+x.s.wd]} · ${esc(turma(x.s.t).nome)}</span><span style="display:flex;align-items:center;gap:6px"><span class="muted">${x.n} /</span>${stepper(act,x.si,lot)}</span></div>
+  <div style="height:8px;background:var(--chip);border-radius:4px;overflow:hidden"><div style="width:${Math.min(100,Math.round(pct*100))}%;height:100%;background:${col}"></div></div>
+  <div class="muted sm" style="margin-top:3px">${v==null?'lotação por definir':v>0?v+' vaga'+(v===1?'':'s'):v===0?'cheio':'excedido em '+(-v)}</div></div>`}
+function occTurma(tid,sl,act,lot,first){const rows=sl.filter(x=>x.s.t===tid);if(!rows.length)return '';
+  return `<div style="padding:10px 0 4px;${first?'':'border-top:1px solid var(--line)'}"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px"><b><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${tCol(tid)};margin-right:6px"></span>${esc(turma(tid).nome)}</b><span style="display:flex;align-items:center;gap:6px"><span class="muted sm">lotação</span>${stepper(act,tid,lot)}</span></div>
+  ${rows.map(x=>{const pct=lot?x.n/lot:0;const col=lot&&x.n>=lot?'#E24B4A':pct>=.75?'#EF9F27':tCol(tid);const v=lot?lot-x.n:null;return `<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><span style="flex:0 0 34px" class="muted">${DOW[+x.s.wd]}</span><div style="flex:1;height:8px;background:var(--chip);border-radius:4px;overflow:hidden"><div style="width:${Math.min(100,Math.round(pct*100))}%;height:100%;background:${col}"></div></div><span class="sm" style="flex:0 0 auto;min-width:92px;text-align:right">${x.n}/${lot||'—'} · ${v==null?'—':v>0?v+' vaga'+(v===1?'':'s'):v===0?'cheio':'+'+(-v)}</span></div>`}).join('')}</div>`}
+function turmaLot(sl,lots){const o={};for(const x of sl){const v=lots?lots[x.s.t]:x.lot;if(v&&!(x.s.t in o))o[x.s.t]=+v}return o}
+function lotsBySlot(sl,byT){return Object.fromEntries(sl.map(x=>[x.si,byT[x.s.t]||0]))}
+function earn(n,pct){const cd=CD(),cfg=cd.cfg||{},m=today().slice(0,7);const c=capacity();
+  if(cd.modelo==='gestao'){const poup=+L.hist(cfg.poupMensal,m)?.v||0,sh=+(cfg.poupShare??50);const rec=n*c.avg;return{rec,tr:rec*(1-pct/100)-poup*(1-sh/100),ent:rec*pct/100-poup*sh/100}}
+  if(cfg.modeloPag==='aula'){const tr=Math.round(slotDays()*4.33)*(+cfg.valorAula||0);return{rec:tr,tr,ent:0,fixo:true}}
+  const tr=n*(+cfg.valorAluno||0);return{rec:tr,tr,ent:0}}
+V.horarios=()=>{const c=setDraft().c;c.horarios.sort((a,b)=>a.desde<b.desde?-1:1);const ci=curHorIdx(c.horarios);
+  const hv=hi=>{const ho=c.horarios[hi];return WDORD.filter(w=>ho.slots.some(s=>+s.wd===w)).map(w=>`<div class="card" style="padding:10px 14px"><h3 style="margin:0 0 2px">${DOWL[w]}</h3>${ho.slots.map((s,si)=>[s,si]).filter(([s])=>+s.wd===w).sort((a,b)=>a[0].ini<b[0].ini?-1:1).map(([s,si],j)=>`<div data-a="hoEdit" data-hi="${hi}" data-si="${si}" style="display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;${j?'border-top:1px solid var(--line)':''}"><span style="width:9px;height:9px;border-radius:50%;background:${tCol(s.t)};flex:none"></span><span style="flex:1">${esc(turma(s.t).nome)}</span><span class="muted">${s.ini||'—'} – ${s.fim||'—'}</span><span class="muted">›</span></div>`).join('')}</div>`).join('')+`<button class="btn ghost block" data-a="hoNewSlot" data-hi="${hi}">+ Acrescentar aula</button>`};
+  let h=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 2px"><h2 class="ptitle" style="margin:0">Horários</h2><button class="btn sm ghost" data-a="hoChange">+ Mudar horário</button></div>`;
+  if(!c.horarios.length)return h+`<div class="card"><p class="muted sm">Ainda sem horário.</p><button class="btn" data-a="hoChangeDo">Criar horário</button></div>`;
+  h+=`<p class="muted sm" style="margin:0 2px 10px">Em vigor desde ${fmtD(c.horarios[ci].desde)}</p>`+hv(ci);
+  const fut=c.horarios.map((x,i)=>i).filter(i=>i>ci),past=c.horarios.map((x,i)=>i).filter(i=>i<ci).reverse();
+  for(const i of fut)h+=`<h3 style="margin:18px 2px 8px">A partir de ${fmtD(c.horarios[i].desde)}</h3>${hv(i)}<button class="btn sm ghost" style="color:var(--bad);margin-top:6px" data-a="hoRmV" data-hi="${i}">Apagar este horário</button>`;
+  if(past.length)h+=`<details style="margin-top:16px"><summary class="muted" style="cursor:pointer">Horários anteriores (${past.length})</summary>${past.map(i=>`<h3 style="margin:12px 2px 8px">Desde ${fmtD(c.horarios[i].desde)}</h3>${hv(i)}`).join('')}</details>`;
+  return h};
+function hoSheet(hi,si){const c=UI.draft.c;const s=c.horarios[hi]?.slots[si];if(!s)return;UI.draft.inSheet=true;UI.sheetLive=()=>hoSheet(hi,si);
+  const at=`data-hi="${hi}" data-si="${si}"`;
+  openSheet(shH('Aula do horário')+`<div class="card"><label>Turma</label><div class="seg" style="flex-wrap:wrap">${c.turmas.map(t=>`<button class="${s.t===t.id?'on':''}" data-a="hoSet" ${at} data-f="t" data-v="${t.id}">${esc(t.nome)}</button>`).join('')}</div>
+   <label>Dia</label><div class="seg">${WDORD.map(w=>`<button class="${+s.wd===w?'on':''}" data-a="hoSet" ${at} data-f="wd" data-v="${w}">${DOW[w]}</button>`).join('')}</div>
+   <div class="grid2"><div><label>Início</label><input type="time" value="${s.ini||''}" data-c="hoS" ${at} data-f="ini"></div><div><label>Fim</label><input type="time" value="${s.fim||''}" data-c="hoS" ${at} data-f="fim"></div></div></div>
+   <div class="row gap"><button class="btn ghost" style="color:var(--bad)" data-a="hoDelSlot" ${at}>Apagar aula</button><span class="grow"></span><button class="btn" data-a="saveCfgS">Guardar</button></div>`)}
+function slotStats(lots){const cd=CD(),k=K(),m=curMonth(k);const hs=cd.horarios||[];const h=L.hist(hs,today())||hs[hs.length-1];
+  return (h?.slots||[]).map((s,si)=>({s,si})).sort((a,b)=>(+a.s.wd||7)-(+b.s.wd||7)||(a.s.ini<b.s.ini?-1:1)).map(({s,si})=>{const n=athsIn(k,s.t,m).filter(a=>(L.enr(a,k).dias||[]).includes(+s.wd)).length;const lot=lots&&lots[si]!=null?+lots[si]:(+s.lot||0);return{s,si,n,lot,vagas:lot?lot-n:null}})}
+function capacity(lots){const cd=CD(),k=K(),m=curMonth(k),cx=ctx();const sl=slotStats(lots);const byT={};
+  for(const x of sl){const t=byT[x.s.t]||(byT[x.s.t]={seats:0,ok:true});if(!x.lot)t.ok=false;t.seats+=x.lot}
+  let cap=0,ok=true;for(const t of cd.turmas){const st=byT[t.id];if(!st)continue;if(!st.ok)ok=false;const as=athsIn(k,t.id,m);const fm=as.length?as.reduce((s,a)=>s+L.freqAt(L.enr(a,k),m),0)/as.length:2;cap+=st.seats/Math.max(1,Math.min(fm,(sl.filter(x=>x.s.t===t.id).length)||1))}
+  const now=athsIn(k,'',m).length;
+  let avg=0;if(cd.modelo==='gestao'){const ms=(cd.epocas[k].meses||[]).filter(x=>x<=today().slice(0,7)).reverse();for(const mm of ms){const p=cx.payments[mm]||{};const v=Object.values(p).filter(x=>x.s==='P');if(v.length){avg=v.reduce((s,x)=>s+(+x.v||0),0)/v.length;break}}if(!avg){const vv=L.hist(cd.cfg?.valores,today().slice(0,7))||{};avg=+vv[2]||0}}else avg=+cd.cfg?.valorAluno||0;
+  return{sl,cap:Math.round(cap),ok,now,avg:L.round2(avg)}}
+const GRCOL=[['branc','#f2f2f2'],['amarel','#FAC775'],['laranj','#EF9F27'],['verde','#97C459'],['azul','#378ADD'],['roxo','#7F77DD'],['violet','#7F77DD'],['castanh','#8B5A2B'],['vermelh','#E24B4A'],['pret','#1a1a1a']];
+const grCol=g=>{const s=String(g||'').toLowerCase();return (GRCOL.find(([k])=>s.includes(k))||[0,'#888780'])[1]};
+function lotAnalysis(){const k=K(),m=curMonth(k),cd=CD(),M=META();const sel=UI.lotT||'';const as=athsIn(k,sel,m);const tot=as.length;
+  const chips=`<div class="chips">${[['','Todas · '+athsIn(k,'',m).length],...cd.turmas.map(t=>[t.id,t.nome+' · '+athsIn(k,t.id,m).length])].map(([v,l])=>`<button class="chip ${sel===v?'on':''}" data-a="lotT" data-v="${v}">${esc(l)}</button>`).join('')}</div>`;
+  if(!tot)return chips+`<p class="muted sm">Sem atletas.</p>`;
+  const nm=as.filter(a=>a.sexo==='M').length,nf=as.filter(a=>a.sexo==='F').length,ns=tot-nm-nf;
+  const seg=(n,c,l,dark)=>n?`<div style="width:${n/tot*100}%;background:${c};color:${dark?'#111':'#fff'};display:flex;align-items:center;padding-left:8px;font-size:11px;white-space:nowrap;overflow:hidden">${n} ${l}</div>`:'';
+  let h=chips+`<div class="card"><h3>Sexo</h3><div style="display:flex;height:24px;border-radius:6px;overflow:hidden;background:var(--chip)">${seg(nm,'#378ADD','rapaz'+(nm===1?'':'es'))}${seg(nf,'#D4537E','rapariga'+(nf===1?'':'s'))}${seg(ns,'#5F5E5A','sem dados')}</div></div>`;
+  const ages=as.filter(a=>a.nasc).map(a=>L.ageAt(a.nasc,today()));const bk=a=>a<18?String(a):a<30?'18–29':a<40?'30–39':a<50?'40–49':'50+';
+  if(ages.length){const keys=[];const ch=[...new Set(ages.filter(a=>a<18))].sort((a,b)=>a-b);for(let a=ch[0];ch.length&&a<=ch[ch.length-1];a++)keys.push(String(a));for(const b of ['18–29','30–39','40–49','50+'])if(ages.some(a=>bk(a)===b))keys.push(b);
+    const cnt=Object.fromEntries(keys.map(x=>[x,ages.filter(a=>bk(a)===x).length]));const mx=Math.max(...Object.values(cnt));const avg=ages.reduce((s,a)=>s+a,0)/ages.length;
+    h+=`<div class="card"><div class="ch"><h3>Idades</h3><span class="muted sm">média ${String(Math.round(avg*10)/10).replace('.',',')} · ${Math.min(...ages)} a ${Math.max(...ages)} anos</span></div><div style="display:flex;align-items:flex-end;gap:5px;height:96px;margin-top:6px">${keys.map(x=>`<div style="flex:1;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%"><div class="sm" style="margin-bottom:2px">${cnt[x]||''}</div><div style="background:#7F77DD;height:${cnt[x]?Math.max(6,Math.round(cnt[x]/mx*64)):0}px;border-radius:4px 4px 0 0"></div><div class="muted" style="font-size:11px;margin-top:3px">${x}</div></div>`).join('')}</div>${ages.length<tot?`<p class="muted sm">${tot-ages.length} sem data de nascimento.</p>`:''}</div>`}
+  else h+=`<div class="card"><h3>Idades</h3><p class="muted sm">Sem datas de nascimento.</p></div>`;
+  const gs=[...(M.graus||[])];const gc={};as.forEach(a=>{const g=a.grau||'';gc[g]=(gc[g]||0)+1});const order=[...gs.filter(g=>gc[g]),...Object.keys(gc).filter(g=>g&&!gs.includes(g))];if(gc[''])order.push('');
+  h+=`<div class="card"><h3>Graduações</h3><div style="display:flex;height:24px;border-radius:6px;overflow:hidden;border:1px solid var(--line)">${order.map(g=>`<div style="width:${gc[g]/tot*100}%;background:${g?grCol(g):'#5F5E5A'}" title="${esc(g||'sem graduação')}"></div>`).join('')}</div>
+   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-top:8px">${order.map(g=>`<div class="sm"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${g?grCol(g):'#5F5E5A'};border:1px solid var(--line);vertical-align:-1px"></span> ${esc(g||'Sem graduação')} · ${gc[g]}</div>`).join('')}</div></div>`;
+  return h}
+V.lotacao=()=>{const cd=CD();const c=capacity();const pct=+L.hist(cd.cfg?.pctEspaco,today().slice(0,7))?.v||0;
+  let h=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px"><h2 class="ptitle" style="margin:0">Lotação</h2>${c.sl.length?'<button class="btn sm ghost" data-a="simOpen">Simulador</button>':''}</div>`;
+  if(!c.sl.length)return h+`<div class="card"><p class="muted sm">Este clube ainda não tem horário. Define-o em Secretaria → Horários.</p></div>`;
+  const tl=turmaLot(c.sl);h+=`<div class="card"><h3>Ocupação por treino</h3>${cd.turmas.map((t,i)=>occTurma(t.id,c.sl,'lotStep',tl[t.id],!i)).join('')}<p class="muted sm" style="margin-bottom:0">A lotação é por turma e vale para todos os dias dessa turma.</p></div>`;
+  const e0=earn(c.now,pct),e1=c.ok?earn(c.cap,pct):null;
+  h+=`<div class="kpis"><div class="kpi"><small>Alunos agora</small><b>${c.now}</b><small>recebes ${eur(e0.tr)}/mês</small></div><div class="kpi"><small>Com a sala cheia</small>${e1?`<b>${c.cap}</b><small>${e1.fixo?'valor por aula: não muda':'+'+eur(e1.tr-e0.tr)+'/mês para ti'}</small>`:`<b>—</b><small>define a lotação de todos os treinos</small>`}</div></div>`;
+  h+=`<h3 style="margin:18px 2px 8px">Turmas</h3>`+lotAnalysis();return h};
+CV.lot=()=>V.lotacao();
+function simDraft(){const cd=CD();const c=capacity();const tl=turmaLot(c.sl);for(const x of c.sl)if(!tl[x.s.t])tl[x.s.t]=Math.max(x.n,...c.sl.filter(y=>y.s.t===x.s.t).map(y=>y.n));UI.draft={kind:'sim',pct:+L.hist(cd.cfg?.pctEspaco,today().slice(0,7))?.v||0,tl};UI.sheetLive=null;renderSim()}
+function simOut(){const d=UI.draft,cd=CD(),ges=cd.modelo==='gestao';const c0=capacity(),c1=capacity(lotsBySlot(c0.sl,d.tl));const meses=(cd.epocas[K()].meses||[]).length||11;const en=esc(cd.cfg?.entNome||'Cart');
+  const S=[['Agora','os alunos que tens hoje',c0.now],['Sala cheia','com a lotação atual',c0.ok?c0.cap:null],['Lotação simulada','com os lugares acima',c1.ok?c1.cap:null]];const tr0=earn(c0.now,d.pct).tr;
+  return S.map(([t,sub,n],i)=>{if(n==null)return `<div class="card"><b>${t}</b><p class="muted sm">Falta definir a lotação de algum treino.</p></div>`;const e=earn(n,d.pct);const tot=Math.max(0,e.tr)+Math.max(0,e.ent);const w=tot?Math.max(0,e.tr)/tot*100:100;const dif=e.tr-tr0;
+   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>${t}</b><span class="muted sm">${n} alunos · ${sub}</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 5px"><span>Tu recebes <b style="font-size:18px;color:#85B7EB">${eur(e.tr)}</b>/mês</span>${ges?`<span style="color:#FAC775">${en} ${eur(e.ent)}</span>`:''}</div>
+    ${ges?`<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;background:#EF9F27"><div style="width:${w}%;background:#378ADD"></div></div>`:''}
+    <div class="sm" style="margin-top:5px;color:${i&&dif>0?'var(--ok)':'var(--muted)'}">${i?`${dif>0?'+':''}${eur(dif)} por mês que agora · ${dif>0?'+':''}${eur(dif*meses)} na época`:`${eur(e.tr*meses)} na época (${meses} meses)`}</div></div>`}).join('')}
+function renderSim(){const d=UI.draft,cd=CD(),ges=cd.modelo==='gestao';const c0=capacity(lotsBySlot(capacity().sl,d.tl));const en=esc(cd.cfg?.entNome||'Cart');
+  let h=shH('Simulador')+`<p class="muted sm" style="margin-top:-6px">Nada aqui altera os dados reais. Usa a mensalidade média que os teus alunos pagam de facto.</p>`;
+  if(ges)h+=`<div class="card"><div style="display:flex;justify-content:space-between"><span>Divisão da receita</span><b id="simPv">Tu ${100-d.pct}% · ${en} ${d.pct}%</b></div><input type="range" min="0" max="70" step="1" value="${d.pct}" data-i="simPct" style="width:100%;margin-top:8px"></div>`;
+  h+=`<div class="card"><h3>Lugares por turma</h3>${cd.turmas.map((t,i)=>occTurma(t.id,c0.sl,'simStep',d.tl[t.id],!i)).join('')}</div><div id="simOut">${simOut()}</div>`;
+  openSheet(h)}
+
 CV.mens=()=>{const cd=CD(),k=K(),cx=ctx(),ep=cd.epocas[k];if(!UI.con.m||!ep.meses.includes(UI.con.m))UI.con.m=curMonth(k);const m=UI.con.m;const f=L.finGestao(cd,cx,k,m);const en=esc(cd.cfg?.entNome||'Espaço');
   const ids=[...new Set(L.dueList(cd,cx,k,m).map(x=>x.id))];
   return `<select data-c="conM">${ep.meses.map(x=>`<option value="${x}" ${x===m?'selected':''}>${mLabel(x)}</option>`).join('')}</select>
   <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Recebido</small><b>${eur(f.rec)}</b></div><div class="kpi" data-a="goDeve" style="cursor:pointer"><small>Em falta até ${mShort(m)}</small><b style="color:${f.due?'var(--bad)':'inherit'}">${eur(f.due)}</b><small>${ids.length} atleta(s) · ver ›</small></div>
   <div class="kpi"><small>Pagar ${en} (${f.pct}%)</small><b>${eur(f.ent)}</b><small>c/ em falta ${eur(f.ent+f.dueEnt)}</small></div><div class="kpi"><small>Treinador</small><b>${eur(f.tr)}</b><small>c/ em falta ${eur(f.tr+f.dueTr)}</small></div></div>
+  ${f.poup?`<p class="muted sm" style="margin:6px 2px">${esc(cd.cfg?.poupNome||'Poupança')}: ${eur(f.poup)} (${eur(f.poup*f.sh/100)} ${en} + ${eur(f.poup*(100-f.sh)/100)} treinador)</p>`:''}
   <button class="btn block" data-a="cartRep">🖨 Relatório do mês · ${en}</button>
+  ${(()=>{const ST={pago:['t-ok','pago'],isento:['t-mut','isento'],isentoFixo:['t-mut','isento'],semPres:['t-mut','sem presenças'],falta:['t-bad','em falta']};const rows=athsIn(k,'',m).map(a=>({a,st:L.monthStatus(cd,a,cx,k,m)})).filter(x=>x.st).sort((x,y)=>(x.st.st==='falta'?0:1)-(y.st.st==='falta'?0:1)||nameOf(x.a).localeCompare(nameOf(y.a)));
+    return rows.length?`<div class="list" style="margin-top:12px"><div class="gh">Pagamentos de ${esc(mLabel(m))}</div>${rows.map(({a,st})=>`<div class="li" data-a="editAth" data-id="${a.id}"><div class="grow nm">${esc(nameOf(a))}</div><span class="tag ${ST[st.st]?.[0]||'t-mut'}">${ST[st.st]?.[1]||st.st}${st.v!=null&&st.st!=='semPres'?' · '+eur(st.v):''}</span></div>`).join('')}</div>`:''})()}
   <p class="muted sm">Os pagamentos registam-se em Atletas → Pagamentos de cada atleta.</p>`};
 /* ---------- RELATÓRIO MENSAL PARA A ENTIDADE (transparência) ---------- */
 function printProfReport(m){const cd=CD(),k=K(),cx=ctx();const x=L.profMonth(cd,cx,k,m);const cfg=cd.cfg||{};const last=L.addDays(L.addMonths(m,1)+'-01',-1);
@@ -390,31 +468,20 @@ function printEntReport(m){const cd=CD(),k=K(),cx=ctx();const f=L.finGestao(cd,c
    ${falta.length?`<p style="font-size:11px">Mensalidades em falta neste mês (${falta.length}): ${eur(falta.reduce((s,x)=>s+(+x.st.v||0),0))}. Quando forem pagas, entram na divisão e no relatório deste mês.</p>`:''}
    <table style="margin-top:28px"><tr><td style="height:40px;vertical-align:bottom;text-align:left">Entregue por: ______________________</td><td style="vertical-align:bottom;text-align:left">Recebido por: ______________________</td></tr><tr><td colspan="2" style="text-align:left">Data: ____/____/______</td></tr></table></div>`;
   $('#print').innerHTML=h;setTimeout(()=>window.print(),80)}
-CV.epoca=()=>{const cd=CD(),k=K(),cx=ctx(),ep=cd.epocas[k];const now=today().slice(0,7);const ms=(ep.meses||[]).filter(m=>m<=now);let T={rec:0,ent:0,tr:0,poup:0};
+CV.epoca0=()=>{const cd=CD(),k=K(),cx=ctx(),ep=cd.epocas[k];const now=today().slice(0,7);const ms=(ep.meses||[]).filter(m=>m<=now);let T={rec:0,ent:0,tr:0,poup:0};
   const rows=ms.map(m=>{const f=L.finGestao(cd,cx,k,m);T.rec+=f.rec;T.ent+=f.ent;T.tr+=f.tr;T.poup+=f.poup;return `<tr><td>${mShort(m)}</td><td>${eur(f.rec)}</td><td>${eur(f.ent)}</td><td>${eur(f.tr)}</td><td>${eur(f.poup)}</td></tr>`});
   return `<div class="card"><h3>Época ${seasonLabel(k)} até ${mShort(now).toLowerCase()}</h3><div class="tscroll"><table class="tbl"><thead><tr><th>Mês</th><th>Recebido</th><th>${esc(cd.cfg?.entNome||'Espaço')}</th><th>Treinador</th><th>Poupança</th></tr></thead><tbody>${rows.join('')}
     <tr class="tot"><td>Total</td><td>${eur(T.rec)}</td><td>${eur(T.ent)}</td><td>${eur(T.tr)}</td><td>${eur(T.poup)}</td></tr></tbody></table></div></div>`};
+CV.epoca=()=>CV.epoca0()+(CD().cfg?.poupMensal?`<h3 style="margin:18px 2px 8px">${esc(CD().cfg?.poupNome||'Poupança')}</h3>`+CV.poup():'');
 CV.todos=()=>{const now=today().slice(0,7);let tm=0,te=0;const rows=Object.values(DB.clubs).filter(c=>c.doc).sort((a,b)=>a.doc.nome.localeCompare(b.doc.nome)).map(c=>{const cd=c.doc,cx=ctxOf(cd.id);const k=Object.keys(cd.epocas||{}).includes(L.seasonOf(today()))?L.seasonOf(today()):Object.keys(cd.epocas||{}).sort().pop();if(!k)return '';
     const ms=(cd.epocas[k].meses||[]).filter(m=>m<=now);let mes=0,ep=0,est=false;
     for(const m of ms){let v;if(cd.modelo==='gestao')v=L.finGestao(cd,cx,k,m).tr;else{const x=L.profMonth(cd,cx,k,m);v=x.rec!=null?x.rec:x.prev;if(x.rec==null)est=true}ep+=v;if(m===now)mes=v}
     tm+=mes;te+=ep;return `<tr><td>${esc(cd.nome)}${est?' *':''}</td><td>${eur(mes)}</td><td>${eur(ep)}</td></tr>`});
   return `<div class="card"><h3>O que recebes de cada clube</h3><table class="tbl"><thead><tr><th>Clube</th><th>${mShort(now)}</th><th>Época</th></tr></thead><tbody>${rows.join('')}<tr class="tot"><td>Total</td><td>${eur(tm)}</td><td>${eur(te)}</td></tr></tbody></table>
     <p class="muted sm">No Cart, a tua parte depois do espaço e da poupança. No Flexgym, o valor recebido; * inclui meses ainda por registar, contados pelo previsto.</p></div>`};
-function simDraft(){const cd=CD(),k=K(),m=curMonth(k),cx=ctx();const c=capacity();const ges=cd.modelo==='gestao';
-  if(ges){const vv=L.hist(cd.cfg?.valores,today().slice(0,7))||{};const as=athsIn(k,'',m);const pay=as.filter(a=>!L.enr(a,k).isento);const n1=pay.filter(a=>L.freqAt(L.enr(a,k),m)===1).length,n2=pay.length-n1;
-    const base=n1*(+vv[1]||0)+n2*(+vv[2]||0);const desc=pay.length&&c.avg?Math.max(0,L.round2((base-c.avg*pay.length)/pay.length)):0;
-    UI.draft={kind:'sim',ges,pct:+L.hist(cd.cfg?.pctEspaco,today().slice(0,7))?.v||0,v1:+vv[1]||0,v2:+vv[2]||0,poup:+L.hist(cd.cfg?.poupMensal,today().slice(0,7))?.v||0,share:+cd.cfg?.poupShare||0,n1,n2,desc,meses:(cd.epocas[k].meses||[]).length,cap:c.ok?c.cap:null}}
-  else UI.draft={kind:'sim',ges,n:athsIn(k,'',m).length,va:+cd.cfg?.valorAluno||0,vl:+cd.cfg?.valorAula||0,aulas:Math.round(slotDays()*4.33),meses:(cd.epocas[k].meses||[]).length,cap:c.ok?c.cap:null};
-  UI.draft.base=copy(UI.draft);UI.sheetLive=null;renderSim()}
 function slotDays(){const h=L.hist(CD().horarios,today())||CD().horarios?.[0];return new Set((h?.slots||[]).map(s=>+s.wd)).size}
 function simCalc(d){if(d.ges){const rec=Math.max(0,d.n1*(d.v1-d.desc)+d.n2*(d.v2-d.desc));const ent=rec*d.pct/100-d.poup*d.share/100,tr=rec*(1-d.pct/100)-d.poup*(1-d.share/100);return{rec,ent,tr,poup:d.poup}}
   return{alu:d.n*d.va,aula:d.aulas*d.vl}}
-function renderSim(){const d=UI.draft,b=d.base;const f=(k,l,st)=>`<div><label>${l}</label><input type="number" step="${st||1}" value="${d[k]}" data-i="sim" data-k="${k}"></div>`;
-  let h=shH('Simulador')+`<p class="muted sm" style="margin-top:-6px">Muda os valores e compara com a situação atual. Nada aqui altera os dados reais.</p><div class="card"><div class="grid2">`;
-  if(d.ges)h+=f('pct','% para o espaço')+f('poup','Poupança mensal (€)',0.5)+f('v1','Mensalidade 1×/sem (€)',0.5)+f('v2','Mensalidade 2×/sem (€)',0.5)+f('n1','Alunos 1×/sem')+f('n2','Alunos 2×/sem')+f('desc','Desconto médio por aluno (€)',0.5)+f('meses','Meses cobrados');
-  else h+=f('n','Alunos')+f('va','Valor por aluno (€)',0.5)+f('aulas','Aulas por mês')+f('vl','Valor por aula (€)',0.5)+f('meses','Meses');
-  h+=`</div>${d.cap!=null?`<p class="muted sm">Com a sala cheia cabem cerca de ${d.cap} alunos.${d.ges&&d.n1+d.n2>d.cap?' <b style="color:var(--bad)">Acima da lotação.</b>':''}${!d.ges&&d.n>d.cap?' <b style="color:var(--bad)">Acima da lotação.</b>':''}</p>`:''}</div><div id="simRes">${simRes()}</div>
-   <button class="btn ghost block" data-a="simReset">Repor valores atuais</button>`;openSheet(h)}
 function simRes(){const d=UI.draft,a=simCalc(d.base),s=simCalc(d);const dlt=(x,y)=>{const v=L.round2(y-x);return v?`<span style="color:${v>0?'var(--ok)':'var(--bad)'}">${v>0?'+':''}${eur(v)}</span>`:'='};
   if(d.ges)return `<table class="tbl"><thead><tr><th>Por mês</th><th>Atual</th><th>Simulado</th><th>Dif.</th></tr></thead><tbody>${[['Receita','rec'],['Espaço','ent'],['Treinador','tr'],['Poupança','poup']].map(([l,k])=>`<tr><td>${l}</td><td>${eur(a[k])}</td><td><b>${eur(s[k])}</b></td><td>${dlt(a[k],s[k])}</td></tr>`).join('')}
     <tr class="tot"><td>Treinador na época</td><td>${eur(a.tr*d.base.meses)}</td><td>${eur(s.tr*d.meses)}</td><td>${dlt(a.tr*d.base.meses,s.tr*d.meses)}</td></tr><tr class="tot"><td>Espaço na época</td><td>${eur(a.ent*d.base.meses)}</td><td>${eur(s.ent*d.meses)}</td><td>${dlt(a.ent*d.base.meses,s.ent*d.meses)}</td></tr></tbody></table>`;
@@ -441,7 +508,7 @@ CV.quotas=()=>{const cx=ctx(),M=META(),t=today(),ms=L.moneySummary(M,cx,t);
    <div class="chips"><button class="chip ${UI.con.qv==='quotas'?'on':''}" data-a="qv" data-v="quotas">Quotas anuais</button><button class="chip ${UI.con.qv==='ev'?'on':''}" data-a="qv" data-v="ev">Estágios, exames, cintos</button></div>`;
   if(UI.con.qv==='quotas'){const ys=[...new Set([...Object.values(cx.fees).map(f=>f.ano),t.slice(0,4),...(+t.slice(5,7)>=10?[String(+t.slice(0,4)+1)]:[])])].sort();if(!UI.con.qa||!ys.includes(UI.con.qa))UI.con.qa=+t.slice(5,7)>=10?String(+t.slice(0,4)+1):t.slice(0,4);const Y=UI.con.qa;
     h+=`<div class="row gap"><select data-c="qa" class="grow">${ys.map(y=>`<option ${y===Y?'selected':''}>${y}</option>`).join('')}</select><button class="btn" data-a="genQuotas" data-y="${Y}">Gerar ${Y}</button></div>`;
-    if(!M.quotas?.[Y]||!Object.values(M.quotas[Y]).some(x=>+x.norm))h+=`<div class="card banner sm" style="margin-top:10px">Os valores das quotas de ${Y} ainda não estão definidos. <button class="btn sm ghost" data-a="tab" data-t="geral">Definir valores</button></div>`;
+    if(!M.quotas?.[Y]||!Object.values(M.quotas[Y]).some(x=>+x.norm))h+=`<div class="card banner sm" style="margin-top:10px">Os valores das quotas de ${Y} ainda não estão definidos. <button class="btn sm ghost" data-a="openQuotaVals">Definir valores</button></div>`;
     const fees=Object.values(cx.fees).filter(f=>f.ano===Y);const by={};fees.forEach(f=>(by[f.ath]=by[f.ath]||{})[f.item]=f);
     const ids=Object.keys(by).sort((a,b)=>N(a).localeCompare(N(b)));
     h+=ids.length?`<div class="list" style="margin-top:10px">${ids.map(id=>{const a=cx.athletes[id];const any=Object.values(by[id]).some(f=>f.estado!=='falta');
@@ -475,11 +542,11 @@ function renderMov(){const{x,isNew}=UI.draft;const tipos=[['saida','Saída da po
 
 /* ---------- MAIS ---------- */
 V.mais=()=>{const k=K();const nk=String(Math.max(...Object.keys(CD().epocas).map(Number))+1);
-  const items=[['tab:premios','🏅','Prémios e pontos','Destaque do mês, prémio trimestral e classificação da época'],['tab:secretaria','🗂️','Secretaria','Horários, lotação, contas, nova época e definições gerais'],['tab:mensagens','💬','Modelos de mensagem','Textos para confirmações, lembretes e parabéns'],
-  ['tab:config','⚙️','Definições do clube','Nome, turmas, modelo de contas e época'],['tab:dados','💾','Dados e backup','Exportar, importar, CSV']];
+  const items=[['tab:premios','🏅','Prémios e pontos','Destaque do mês, prémio trimestral e classificação da época'],['tab:secretaria','🗂️','Secretaria','Definições do clube, horários, lotação, contas, quotas e nova época'],['tab:mensagens','💬','Modelos de mensagem','Textos para confirmações, lembretes e parabéns'],
+  ['tab:dados','💾','Dados e backup','Exportar, importar, CSV']];
   return menuList(items)+`<p class="muted sm" style="text-align:center">${esc(DB.user.email)}${DB.mode==='demo'?' (demo)':''} · <a href="#" data-a="logout">Sair</a></p>`};
 V.secretaria=()=>{const nk=String(Math.max(...Object.keys(CD().epocas).map(Number))+1);
-  return back('Secretaria')+menuList([['tab:horarios','🕒','Horários','Dias, horas e lotação de cada turma'],['tab:lotacao','🪑','Lotação','Alunos e vagas por treino, receita com a sala cheia, simulador'],['tab:contas','💶','Contas','Mês, época, poupança, quotas e taxas, todos os clubes'],['newSeasonM','📅',`Nova época (${seasonLabel(nk)})`,'Cria a época seguinte e leva à reinscrição dos atletas'],['tab:geral','🧩','Definições gerais','Quotas por ano e graduações']])};
+  return back('Secretaria')+menuList([['tab:config','⚙️','Definições do clube','Nome, turmas, graduações, modelo de contas e época'],['tab:horarios','🕒','Horários','Dias, horas e lotação de cada turma'],['tab:lotacao','🪑','Lotação','Alunos e vagas por treino, receita com a sala cheia, simulador'],['tab:contas','💶','Contas','Mês, época, poupança, quotas e taxas, todos os clubes'],['newSeasonM','📅',`Nova época (${seasonLabel(nk)})`,'Cria a época seguinte e leva à reinscrição dos atletas'],['tab:quotas','🪪','Quotas FNKP e seguro','Valores por ano, cobranças e entregas à associação']])};
 function menuList(items){return `<div class="list">${items.map(([a,i,l,s])=>{const[act,t]=a.split(':');return `<div class="li" data-a="${t?'tab':act}" ${t?`data-t="${t}"`:''}><span style="font-size:22px">${i}</span><div class="grow"><div class="nm">${l}</div><div class="muted sm">${s}</div></div><span class="muted">›</span></div>`}).join('')}</div>`}
 function periodKey(k,t){return t==='E'?`${k}-E`:t.startsWith('M:')?t.slice(2):`${k}-${t}`}
 function periodLabel(t){return t==='E'?'Prémio da época':t.startsWith('M:')?`Destaque de ${L.MESES[+t.slice(7,9)-1].toLowerCase()}`:`Prémio do ${L.TRIM.find(x=>x[0]===t)[1]}`}
@@ -492,15 +559,15 @@ function prizesDue(){const cd=CD(),k=K(),cx=ctx(),M=META(),t=today();const out=[
 V.premios=()=>{const cd=CD(),k=K(),cx=ctx(),M=META();const tm=today().slice(0,7);
   if(!UI.pre.t){UI.pre.t='M:'+tm}const t=UI.pre.t;const isM=t.startsWith('M:');
   const ms=(cd.epocas[k].meses||[]);const tab=L.pointsTable(cd,cx,M,k,t);const ent=cd.entregas?.[periodKey(k,t)]||{};
-  let h=back('Prémios e pontos')+`<div class="seg">${[['M','Mês'],...L.TRIM.map(x=>[x[0],x[0]]),['E','Época']].map(([v,l])=>`<button class="${(v==='M'?isM:t===v)?'on':''}" data-a="preT" data-t="${v==='M'?'M:'+(isM?t.slice(2):(ms.includes(tm)?tm:ms[ms.length-1])):v}">${l}</button>`).join('')}</div>`;
+  let h=headAct('Prémios e pontos','openRegras','Regras')+`<div class="seg">${[['M','Mês'],...L.TRIM.map(x=>[x[0],x[0]]),['E','Época']].map(([v,l])=>`<button class="${(v==='M'?isM:t===v)?'on':''}" data-a="preT" data-t="${v==='M'?'M:'+(isM?t.slice(2):(ms.includes(tm)?tm:ms[ms.length-1])):v}">${l}</button>`).join('')}</div>`;
   if(isM)h+=`<select data-c="preM">${ms.map(m=>`<option value="${m}" ${'M:'+m===t?'selected':''}>${mLabel(m)}</option>`).join('')}</select>`;
-  h+=`<div class="row gap"><button class="btn grow" data-a="newAward">+ Atribuir pontos</button><button class="btn ghost" data-a="openRegras" aria-label="Regras dos pontos">⚙ Regras</button></div>`;
+  h+=`<button class="btn block" data-a="newAward">+ Atribuir pontos</button>`;
   for(const tu of cd.turmas){const pc=x=>Math.round((x.pct??-1)*1000);const rows=Object.values(tab).filter(x=>x.turma===tu.id).sort((a,b)=>b.tot-a.tot||pc(b)-pc(a)||nameOf(cx.athletes[a.id]).localeCompare(nameOf(cx.athletes[b.id])));if(!rows.length)continue;
     const rk=[];rows.forEach((x,i)=>{const p=rows[i-1];rk[i]=!p?1:p.tot===x.tot&&pc(p)===pc(x)?rk[i-1]:rk[i-1]+1});
     const w=winners(tab,tu.id);const e=ent[tu.id];
     const prize=w.length?(e?`<div class="srow entregue"><span>✅ ${esc(e.premio||'Prémio')} entregue a ${esc((e.ath||[]).map(N).join(', '))}</span><span class="muted sm">${fmtD(e.data)}</span><button class="x" data-a="prizeUndo" data-t="${t}" data-tu="${tu.id}">×</button></div>`
       :`<div class="srow"><span>${isM?'Destaque':'Prémio'}: <b>${esc(w.map(x=>N(x.id)).join(', '))}</b></span><button class="btn sm" data-a="prizeGive" data-t="${t}" data-tu="${tu.id}">Marcar entregue</button></div>`):'';
-    h+=`<div class="list" style="margin-top:12px"><div class="gh">${esc(tu.nome)}</div>${prize?`<div style="padding:4px 12px;background:var(--card)">${prize}</div>`:''}${rows.map((x,i)=>`<div class="li" data-a="editAth" data-id="${x.id}"><span class="rank">${rk[i]<=3&&x.tot>0?['🥇','🥈','🥉'][rk[i]-1]:rk[i]}</span><div class="grow"><div class="nm">${esc(N(x.id))}</div><div class="muted sm">assid. ${x.pct!=null?Math.round(x.pct*100)+'% → ':''}${x.assid} · prémios ${x.prem} · eventos ${x.ev}</div></div><b>${x.tot}</b></div>`).join('')}</div>`}
+    h+=`<div class="list" style="margin-top:12px"><div class="gh">${esc(tu.nome)}</div>${prize?`<div style="padding:4px 12px;background:var(--card)">${prize}</div>`:''}${rows.map((x,i)=>`<div class="li" data-a="editAth" data-id="${x.id}"><span class="rank">${rk[i]<=3&&x.tot>0?['🥇','🥈','🥉'][rk[i]-1]:rk[i]}</span><div class="grow"><div class="nm">${esc(N(x.id))}</div><div class="muted sm">assid. ${x.pct!=null?Math.round(x.pct*100)+'% → ':''}${x.assid} · prémios ${x.prem}${x.mult>1?' (×'+x.mult+')':''} · eventos ${x.ev}</div></div><b>${x.tot}</b></div>`).join('')}</div>`}
   const r=L.trimRange(k,t);const aw=Object.values(cx.awards).filter(x=>x.data>=r.from&&x.data<=r.to).sort((a,b)=>a.data<b.data?1:-1);
   if(aw.length)h+=`<details><summary>Pontos atribuídos neste período (${aw.length})</summary><div class="list">${aw.map(x=>`<div class="li"><div class="grow"><div class="nm">${esc(N(x.ath))} · ${esc(x.nome)}</div><div class="muted sm">${fmtD(x.data)}${x.nota?' · '+esc(x.nota):''}</div></div><b>+${x.pts}</b><button class="x" data-a="delAward" data-id="${x.id}">×</button></div>`).join('')}</div></details>`;
   h+=`<p class="muted sm">Assiduidade: pontos proporcionais (100% = ${+(M.assidMax??10)} pts por ${isM?'mês':'trimestre'}). Ordenado por pontos e, em empate, pela assiduidade exata. O destaque do mês é sem custo; o prémio físico é trimestral.</p>`;return h};
@@ -605,15 +672,11 @@ V.config=()=>{const c=setDraft().c,k=K(),ep=c.epocas[k];const cfg=c.cfg=c.cfg||{
   h+=`<div class="card"><div class="ch"><h3>Época ${seasonLabel(k)}</h3><button class="btn sm ghost" data-a="newSeason">+ Nova época</button></div><div class="grid2"><div><label>Início</label><input type="date" value="${ep.inicio}" data-c="epF" data-k="inicio"></div><div><label>Fim</label><input type="date" value="${ep.fim||''}" data-c="epF" data-k="fim"></div></div>
    <label>${ges?'Meses de cobrança':'Meses com remuneração'}</label><div class="chips">${L.seasonMonthsAll(k).map(m=>`<button class="chip ${(ep.meses||[]).includes(m)?'on':''}" data-a="epMes" data-m="${m}">${mShort(m)}</button>`).join('')}</div>
    ${ges?`<label>Saldo da poupança no início da época (€)</label><input type="number" step="0.01" value="${ep.poupInicial||0}" data-c="epF" data-k="poupInicial">`:''}</div>`;
-  h+=`<button class="btn block" data-a="saveCfg">Guardar definições</button><button class="btn danger block" data-a="delClub">Apagar este clube</button>`;return h};
+  h+=`<div class="card"><h3>Graduações</h3><p class="muted sm" style="margin-top:0">Uma por linha, da mais baixa para a mais alta. São comuns aos dois clubes.</p><textarea data-c="mGraus" rows="8">${esc((UI.draft.m.graus||[]).join('\n'))}</textarea></div>`;
+  h+=`<button class="btn block" data-a="saveCfgAll">Guardar definições</button><button class="btn danger block" data-a="delClub">Apagar este clube</button>`;return h};
 const rows=(key,list,fields,addLabel)=>`${(list||[]).map((r,i)=>`<div class="hrow">${fields.map(([f,l,t,w])=>`<label class="mini" style="${w?'flex:0 0 '+w:''}">${l}<input ${t?`type="${t}"`:''} step="any" value="${esc(r[f]??'')}" data-c="cfgRow" data-key="${key}" data-i="${i}" data-f="${f}"></label>`).join('')}<button class="x" data-a="cfgRm" data-key="${key}" data-i="${i}">×</button></div>`).join('')}<button class="btn sm ghost" data-a="cfgAdd" data-key="${key}">+ ${addLabel}</button>`;
 function setDraft(){if(UI.draft?.kind!=='set'||UI.draft.cid!==UI.club)UI.draft={kind:'set',cid:UI.club,c:copy(CD()),m:copy(META())};return UI.draft}
 function cfgSheet(title,body,save){const d=setDraft();d.inSheet=true;UI.sheetLive=()=>{if(UI.draft?.kind!=='set')return;openSheet(shH(title)+body()+`<button class="btn block" data-a="${save}">Guardar</button>`)};UI.sheetLive()}
-V.horarios=()=>{const c=setDraft().c;let h=back('Horários');
-  h+=`<div class="card"><p class="muted sm">Quando o horário muda, cria um novo com a data a partir da qual vale. As aulas anteriores mantêm-se. Em cada aula: turma, dia, início, fim e lotação máxima.</p>${c.horarios.map((ho,hi)=>`<div class="blk"><div class="row gap"><label class="mini grow">A partir de<input type="date" value="${ho.desde}" data-c="hoDesde" data-hi="${hi}"></label>${c.horarios.length>1?`<button class="x" data-a="hoRm" data-hi="${hi}">×</button>`:''}</div>
-    ${ho.slots.map((s,si)=>`<div class="slot"><select data-c="hoS" data-hi="${hi}" data-si="${si}" data-f="t">${c.turmas.map(t=>`<option value="${t.id}" ${s.t===t.id?'selected':''}>${esc(t.nome)}</option>`).join('')}</select><select data-c="hoS" data-hi="${hi}" data-si="${si}" data-f="wd">${[1,2,3,4,5,6,0].map(w=>`<option value="${w}" ${+s.wd===w?'selected':''}>${DOW[w]}</option>`).join('')}</select><input type="time" value="${s.ini}" data-c="hoS" data-hi="${hi}" data-si="${si}" data-f="ini"><input type="time" value="${s.fim}" data-c="hoS" data-hi="${hi}" data-si="${si}" data-f="fim"><input type="number" min="0" placeholder="lot." title="Lotação" value="${s.lot??''}" data-c="hoS" data-hi="${hi}" data-si="${si}" data-f="lot"><button class="x" data-a="hoSRm" data-hi="${hi}" data-si="${si}">×</button></div>`).join('')}
-    <button class="btn sm ghost" data-a="hoSAdd" data-hi="${hi}">+ aula</button></div>`).join('')}<button class="btn sm" data-a="hoAdd">+ Novo horário</button></div>`;
-  return h+`<button class="btn block" data-a="saveCfg">Guardar horários</button>`};
 function pausasBody(){const c=UI.draft.c,cfg=c.cfg=c.cfg||{};let h='';
   h+=`<div class="card"><p class="muted sm">Os feriados nacionais (incluindo Sexta-feira Santa e Corpo de Deus) são automáticos: essas aulas aparecem como feriado, não ficam por repor e saem do plano mensal. Se mesmo assim deres aula, usa Alterar nessa aula.</p>
    <label>Feriado municipal (MM-DD, ex.: 06-24 para São João)</label><input value="${esc(cfg.municipal||'')}" placeholder="06-24" data-c="cfgCfg" data-k="municipal">
@@ -632,17 +695,20 @@ function valoresBody(){const c=UI.draft.c,cfg=c.cfg=c.cfg||{};const ges=c.modelo
   return h}
 function regrasBody(){const m=UI.draft.m,cfg=UI.draft.c.cfg=UI.draft.c.cfg||{};
   return `<div class="card"><h3>Tipos de prémio</h3>${metaList(m,'awardTypes',[['nome','Nome'],['pts','Pontos','number','70px']],'tipo')}<h3 style="margin-top:12px">Pontos de assiduidade</h3><label>Valor de 100% de assiduidade (ex.: 93% = 9,3 pts)</label><input type="number" step="1" value="${m.assidMax??10}" data-c="mTop" data-k="assidMax"><p class="muted sm">O mês e cada trimestre valem até este valor; a época soma os três trimestres.</p>
-   <label>Peso da falta justificada na assiduidade</label><input type="number" step="0.05" value="${cfg.pesoJ??0.2}" data-c="cfgCfg" data-k="pesoJ"><p class="muted sm">Ex.: 0,2 = cada falta justificada conta como 20% de uma presença.</p></div>`}
+   <label>Peso da falta justificada na assiduidade</label><input type="number" step="0.05" value="${cfg.pesoJ??0.2}" data-c="cfgCfg" data-k="pesoJ"><p class="muted sm">Ex.: 0,2 = cada falta justificada conta como 20% de uma presença.</p>
+   <h3 style="margin-top:12px">Compensar quem treina menos vezes por semana</h3><div class="seg"><button class="${cfg.compFreq?'':'on'}" data-a="compFreq" data-v="0">Desligado</button><button class="${cfg.compFreq?'on':''}" data-a="compFreq" data-v="1">Ligado</button></div>
+   <p class="muted sm">Ligado: os pontos dados em aula multiplicam pelas aulas da turma ÷ aulas do atleta (1×/sem. numa turma de 2 aulas = ×2). Assiduidade e eventos não mudam.</p>
+   ${cfg.compFreq?`<label>Tipos de prémio dados em aula (são os compensados)</label><div class="chips">${(m.awardTypes||[]).map((t,i)=>`<button class="chip ${t.aula===false?'':'on'}" data-a="awAula" data-i="${i}">${esc(t.nome||'—')}</button>`).join('')}</div><p class="muted sm">Desliga os que não dependem das aulas, como "Livro lido".</p>`:''}</div>`}
 /* ---------- DEFINIÇÕES GERAIS ---------- */
 function metaList(m,key,fields,label,drag){return `${(m[key]||[]).map((r,i)=>`<div class="hrow" ${drag?`data-drow="${key}" data-idx="${i}"`:''}>${drag?'<span class="grip" aria-label="Arrastar">≡</span>':''}${fields.map(([f,l,t,w])=>t==='sel'?`<label class="mini" style="flex:0 0 ${w}">${l}<select data-c="mRow" data-key="${key}" data-i="${i}" data-f="${f}"><option value="max" ${r[f]==='max'?'selected':''}>maior</option><option value="min" ${r[f]==='min'?'selected':''}>menor</option></select></label>`:`<label class="mini" style="${w?'flex:0 0 '+w:''}">${l}<input ${t?`type="${t}"`:''} step="any" value="${esc(r[f]??'')}" data-c="mRow" data-key="${key}" data-i="${i}" data-f="${f}"></label>`).join('')}<button class="x" data-a="mRm" data-key="${key}" data-i="${i}">×</button></div>`).join('')}<button class="btn sm ghost" data-a="mAdd" data-key="${key}">+ ${label}</button>`;}
 const TEST_FIELDS=[['nome','Nome'],['un','Unid.','','55px'],['melhor','Melhor','sel','80px'],['tent','Tent.','number','50px'],['dec','Dec.','number','50px']];
-V.geral=()=>{const m=setDraft().m;const Y=Object.keys(m.quotas||{}).sort();
-  const lst=(key,fields,label,drag)=>metaList(m,key,fields,label,drag);
-  let h=back('Definições gerais')+`<div class="card"><h3>Quotas por ano civil</h3><p class="muted sm">Infantil = até aos 9 anos. Reduzido = quem entra entre setembro e dezembro (só federação e associação).</p>
+function quotaValsBody(){const m=UI.draft.m;const Y=Object.keys(m.quotas||{}).sort();
+  let h=`<div class="card"><p class="muted sm" style="margin-top:0">Valores por ano civil.</p><p class="muted sm">Infantil = até aos 9 anos. Reduzido = quem entra entre setembro e dezembro (só federação e associação).</p>
    ${Y.map(y=>`<div class="blk"><b>${y}</b>${L.QITEMS.map(([it,l])=>`<div class="hrow"><span style="flex:0 0 78px" class="sm">${l}</span>${(it==='seg'?[['inf','Infantil'],['norm','Normal']]:[['inf','Infantil'],['norm','Normal'],['redInf','Red. inf.'],['redNorm','Red. norm.']]).map(([f,fl])=>`<label class="mini">${fl}<input type="number" step="0.01" value="${m.quotas[y][it]?.[f]??0}" data-c="mQ" data-y="${y}" data-it="${it}" data-f="${f}"></label>`).join('')}</div>`).join('')}</div>`).join('')}
    <button class="btn sm ghost" data-a="mQAdd">+ Ano ${Y.length?+Y[Y.length-1]+1:today().slice(0,4)}</button></div>
-   <div class="card"><h3>Graduações</h3><textarea data-c="mGraus">${esc((m.graus||[]).join('\n'))}</textarea></div>
-   <button class="btn block" data-a="saveMeta">Guardar definições</button>`;return h};
+`;return h}
+V.geral=()=>V.quotas();
+V.quotas=()=>headAct('Quotas FNKP e seguro','openQuotaVals','Valores')+CV.quotas();
 
 V.mensagens=()=>{const m=setDraft().m;return back('Modelos de mensagem')+`<p class="muted sm">Textos usados quando envias mensagens aos atletas e encarregados (WhatsApp ou SMS).</p>
 <div class="card"><p class="muted sm">Variáveis: {nome} {clube} {detalhe} {mens}</p>${[['pag','Confirmação de mensalidade'],['lemb','Lembrete de mensalidade'],['quota','Confirmação de quotas e taxas'],['parab','Parabéns']].map(([k,l])=>`<label>${l}</label><textarea data-c="mMsg" data-k="${k}">${esc(m.msgs?.[k]||'')}</textarea>`).join('')}</div>
@@ -817,9 +883,10 @@ const A={
     const n=parseFloat(String(v).replace(',','.'));if(isNaN(n))return;const nota=n!==prev?(prompt('Nota (opcional), ex.: quem não contou',r?.nota||'')||''):'';put('receitas',d.m,{valor:n,data:today(),nota})},
   qv:d=>{UI.con.qv=d.v;render()},
   genQuotas:d=>quotaGen(d.y),
-  feeCycle:d=>{const f=copy(ctx().fees[d.id]);const a=ctx().athletes[f.ath];if(f.estado==='falta'){f.estado='cobrado';f.v=L.quotaValue(META(),f.ano,f.item,f.red,a?.nasc,today());f.dCob=today()}else if(f.estado==='cobrado'){f.estado='entregue';f.dEnt=today()}else{f.estado='falta';delete f.v;delete f.dCob;delete f.dEnt}put('fees',f.id,f)},
+  feeCycle:d=>{const f=copy(ctx().fees[d.id]);const a=ctx().athletes[f.ath];if(f.estado==='falta'&&!a?.nasc&&!confirm(`${nameOf(a)} não tem data de nascimento: a quota é calculada como para maiores de 9 anos. Continuar?`))return;if(f.estado==='falta'){f.estado='cobrado';f.v=L.quotaValue(META(),f.ano,f.item,f.red,a?.nasc,today());f.dCob=today()}else if(f.estado==='cobrado'){f.estado='entregue';f.dEnt=today()}else{f.estado='falta';delete f.v;delete f.dCob;delete f.dEnt}put('fees',f.id,f)},
   feeMsg:d=>{const fs=Object.values(ctx().fees).filter(f=>f.ath===d.id&&f.ano===d.y&&f.estado!=='falta').sort((p,q)=>L.QITEMS.findIndex(z=>z[0]===p.item)-L.QITEMS.findIndex(z=>z[0]===q.item));
     if(!fs.length){toast(`Ainda nenhuma quota de ${d.y} está paga. Toca primeiro em cada uma para a marcar.`);return}const items=fs.map(f=>({label:`${f.item==='seg'?'seguro':'quota da '+L.QITEMS.find(q=>q[0]===f.item)[1]} ${f.ano}`,v:f.v}));
+    if(!ctx().athletes[d.id]?.nasc&&!confirm(`${N(d.id)} não tem data de nascimento: as quotas são calculadas como para maiores de 9 anos. Enviar mesmo assim?`))return;
     sendMsg(ctx().athletes[d.id],L.fill(META().msgs?.quota,{nome:N(d.id),clube:CD().nome,detalhe:L.feeDetail(items)}));fs.forEach(f=>put('fees',f.id,{...copy(f),msg:today()}))},
   deliverAll:d=>{const fs=Object.values(ctx().fees).filter(f=>f.ano===d.y&&f.estado==='cobrado');if(!fs.length){toast('Nada cobrado por entregar');return}if(!confirm(`Marcar ${fs.length} quotas cobradas como entregues?`))return;fs.forEach(f=>put('fees',f.id,{...f,estado:'entregue',dEnt:today()}))},
   newEv:()=>evDraft(null),editEv:d=>evDraft(d.id),
@@ -868,6 +935,22 @@ const A={
   newSeason:()=>{const c=UI.draft.c;const k=String(Math.max(...Object.keys(c.epocas).map(Number))+1);if(!confirm('Criar a época '+seasonLabel(k)+'?'))return;
     const prevK=String(+k-1);let poup=0;if(c.modelo==='gestao'&&c.epocas[prevK])poup=L.poupanca(c,ctx(),prevK).saldo;
     c.epocas[k]={inicio:`${k}-09-01`,fim:`${+k+1}-07-31`,meses:(c.epocas[prevK]?.meses||[]).map(m=>L.addMonths(m,12)),poupInicial:poup};saveClub(c);UI.season[UI.club]=k;pref('season',UI.season);UI.draft=null;toast('Época criada');render()},
+  compFreq:d=>{UI.draft.c.cfg=UI.draft.c.cfg||{};UI.draft.c.cfg.compFreq=d.v==='1';UI.sheetLive?.()},
+  awAula:d=>{const t=UI.draft.m.awardTypes[+d.i];t.aula=t.aula===false?true:false;UI.sheetLive?.()},
+  openQuotaVals:()=>cfgSheet('Valores das quotas',quotaValsBody,'saveMetaS'),
+  saveMetaS:()=>{api().putMeta(UI.draft.m);UI.draft=null;closeSheet();toast('Valores guardados');render()},
+  saveCfgAll:()=>{api().putMeta(UI.draft.m);A.saveCfg()},
+  hoEdit:d=>{setDraft();hoSheet(+d.hi,+d.si)},
+  hoSet:d=>{const s=UI.draft.c.horarios[+d.hi].slots[+d.si];s[d.f]=d.f==='wd'?+d.v:d.v;UI.sheetLive?.()},
+  hoNewSlot:d=>{const c=setDraft().c;const sl=c.horarios[+d.hi].slots;const last=sl[sl.length-1];sl.push({t:last?.t||c.turmas[0].id,wd:last?+last.wd:1,ini:last?.ini||'18:00',fim:last?.fim||'19:00'});hoSheet(+d.hi,sl.length-1)},
+  hoDelSlot:d=>{if(!confirm('Apagar esta aula do horário?'))return;UI.draft.c.horarios[+d.hi].slots.splice(+d.si,1);A.saveCfg();closeSheet()},
+  hoChange:()=>{setDraft();UI.draft.inSheet=true;UI.sheetLive=null;openSheet(shH('Mudar horário')+`<div class="card"><p class="muted sm" style="margin-top:0">Cria um horário novo, igual ao atual, que vale a partir da data escolhida. Depois ajustas as aulas. As aulas anteriores não mudam.</p><label>A partir de</label><input type="date" value="${today()}" data-i="dr" data-k="newDesde"></div><button class="btn block" data-a="hoChangeDo">Criar horário</button>`)},
+  hoChangeDo:()=>{const d=setDraft();const c=d.c;const ds=d.newDesde||today();const cur=c.horarios.length?c.horarios[curHorIdx(c.horarios)]:null;if(c.horarios.some(h=>h.desde===ds)){toast('Já existe um horário com essa data');return}c.horarios.push({desde:ds,slots:copy(cur?.slots||[])});A.saveCfg();closeSheet()},
+  hoRmV:d=>{if(!confirm('Apagar este horário?'))return;const c=setDraft().c;c.horarios.splice(+d.hi,1);A.saveCfg()},
+  lotStep:d=>{const tid=d.si;const cd=copy(CD());const hs=cd.horarios||[];const cur=L.hist(CD().horarios,today())||CD().horarios[CD().horarios.length-1];const hi=CD().horarios.indexOf(cur);const ho=hs[hi];if(!ho)return;const sl=slotStats().filter(y=>y.s.t===tid);const curLot=turmaLot(sl)[tid]||0;const mx=Math.max(0,...sl.map(y=>y.n));const nv=curLot?Math.max(0,curLot+(+d.d)):Math.max(1,mx);for(const s of ho.slots)if(s.t===tid)s.lot=nv;saveClub(cd);render()},
+  lotT:d=>{UI.lotT=d.v;render()},
+  simStep:d=>{const l=UI.draft.tl;l[d.si]=Math.max(0,(+l[d.si]||0)+(+d.d));renderSim()},
+  afSet:d=>{UI.draft.a[d.k]=UI.draft.a[d.k]===d.v?'':d.v;renderAth()},
   openPausas:()=>cfgSheet('Feriados e pausas',()=>`<div class="card">${pausasBody()}</div>`,'saveCfgS'),
   openValores:()=>cfgSheet(CD().modelo==='gestao'?'Mensalidades e divisão':'Remuneração',valoresBody,'saveCfgS'),
   openRegras:()=>cfgSheet('Regras dos pontos',regrasBody,'saveSetS'),
@@ -877,14 +960,14 @@ const A={
   delClub:async()=>{const n=CD().nome;if(!confirm('Apagar o clube '+n+' com TODOS os atletas, aulas e contas?'))return;if(prompt('Escreve o nome do clube para confirmar')!==n)return;const id=UI.club;UI.club=null;UI.tab='hoje';UI.draft=null;await api().delClub(id);toast('Clube apagado')},
   mAdd:d=>{const m=UI.draft.m;const def={awardTypes:{id:'p'+uid(),nome:'',pts:5},assidTiers:{min:50,pts:1},tests:{id:'t'+uid(),nome:'',un:'',melhor:'max',tent:1,dec:0,prot:''}}[d.key];(m[d.key]=m[d.key]||[]).push(def);rrMeta()},
   mRm:d=>{if(!confirm('Remover?'))return;UI.draft.m[d.key].splice(+d.i,1);rrMeta()},
-  mQAdd:()=>{const m=UI.draft.m;const ys=Object.keys(m.quotas||{}).sort();const y=ys.length?String(+ys[ys.length-1]+1):today().slice(0,4);const base=ys.length?copy(m.quotas[ys[ys.length-1]]):{fed:{},ass:{},seg:{}};(m.quotas=m.quotas||{})[y]=base;render()},
+  mQAdd:()=>{const m=UI.draft.m;setTimeout(()=>UI.draft?.inSheet&&UI.sheetLive?.(),0);const ys=Object.keys(m.quotas||{}).sort();const y=ys.length?String(+ys[ys.length-1]+1):today().slice(0,4);const base=ys.length?copy(m.quotas[ys[ys.length-1]]):{fed:{},ass:{},seg:{}};(m.quotas=m.quotas||{})[y]=base;render()},
   saveMeta:()=>{api().putMeta(UI.draft.m);UI.draft=null;toast('Definições guardadas');render()},
   exportAll:()=>{const o={app:'wadosensei',v:1,date:today(),meta:DB.meta,clubs:{}};for(const cid in DB.clubs)o.clubs[cid]=DB.clubs[cid];dl(`wadosensei-backup-${today()}.json`,JSON.stringify(o),'application/json')},
   importJSON:()=>$('#importFile').click(),
   csvAtt:()=>{const cx=ctx();const rows=['data;turma;tipo;plano;fnkp;nome;estado'];Object.values(cx.sessions).sort((a,b)=>a.data<b.data?-1:1).forEach(s=>{for(const id in (s.pres||{})){const a=cx.athletes[id];rows.push([s.data,turma(s.turma).nome,s.tipo,s.plano||'',a?.fnkp||'',a?.nome||id,s.pres[id]].join(';'))}});dl(`${CD().id}-presencas.csv`,'﻿'+rows.join('\n'),'text/csv')},
   csvPay:()=>{const cx=ctx();const rows=['mes;fnkp;nome;estado;valor;data'];Object.keys(cx.payments).sort().forEach(m=>{for(const id in cx.payments[m]){const a=cx.athletes[id],p=cx.payments[m][id];rows.push([m,a?.fnkp||'',a?.nome||id,p.s==='P'?'PAGO':'ISENTO',p.v!=null?String(p.v).replace('.',','):'',p.d||''].join(';'))}});dl(`${CD().id}-mensalidades.csv`,'﻿'+rows.join('\n'),'text/csv')}
 };
-const I={sim:t=>{UI.draft[t.dataset.k]=t.value===''?0:+t.value;const r=$('#simRes');if(r)r.innerHTML=simRes()},pl:t=>{UI.draft[t.dataset.k]=t.value},athQ:t=>{UI.ath.q=t.value;$('#athList').innerHTML=athList()},af:t=>{UI.draft.a[t.dataset.k]=t.value},dr:t=>{UI.draft[t.dataset.k]=t.value},
+const I={simPct:t=>{UI.draft.pct=+t.value;const pv=$('#simPv');if(pv)pv.textContent=`Tu ${100-UI.draft.pct}% · ${CD().cfg?.entNome||'Cart'} ${UI.draft.pct}%`;const o=$('#simOut');if(o)o.innerHTML=simOut()},sim:t=>{UI.draft[t.dataset.k]=t.value===''?0:+t.value;const r=$('#simRes');if(r)r.innerHTML=simRes()},pl:t=>{UI.draft[t.dataset.k]=t.value},athQ:t=>{UI.ath.q=t.value;$('#athList').innerHTML=athList()},af:t=>{UI.draft.a[t.dataset.k]=t.value},dr:t=>{UI.draft[t.dataset.k]=t.value},
   impT:t=>{UI.draft.text=t.value;$('#impPrev').textContent=L.parseAthleteList(t.value).length+' atleta(s) reconhecido(s)'},
   evf:t=>{UI.draft.ev[t.dataset.k]=t.value},mv:t=>{UI.draft.x[t.dataset.k]=t.value},awf:t=>{UI.draft[t.dataset.k]=t.value}};
 const C={
