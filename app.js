@@ -167,6 +167,7 @@ function renderAdd(){openSheet(shH('Adicionar')+`<div class="list">
 
 function getSessById(id){const st=CL().sessions[id];if(st)return{...copy(st),id,virtual:false};const d=id.split('_')[0];const v=sessionsOn(d).find(s=>s.id===id);return v?copy(v):null}
 function putSess(s){const d={...s};delete d.virtual;put('sessions',d.id,d)}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&'ot' in d.dataset&&UI.sess)UI.sess.othOpen=d.open},true);
 function openSess(id){const v=getSessById(id);if(!v)return;UI.sess={id,v,aw:null,tr:null};UI.sheetLive=renderSess;renderSess()}
 function getSess(){return getSessById(UI.sess.id)||copy(UI.sess.v)}
 function saveSess(s){putSess({...s,id:UI.sess.id})}
@@ -180,7 +181,8 @@ function renderSess(){const s=getSess(),cd=CD(),k=L.seasonOf(s.data),t=turma(s.t
   const pres=s.pres||{};const out=trocaOut(s),inn=trocaIn(s);const all=athsIn(k,s.turma,m);
   const extra=Object.keys(pres).filter(id=>!all.find(a=>a.id===id)&&ctx().athletes[id]).map(id=>ctx().athletes[id]);
   const gi=a=>graus.indexOf(a.grau);const srt=arr=>arr.sort((x,y)=>gi(y)-gi(x)||nameOf(x).localeCompare(nameOf(y)));
-  let exp,others;if(rep){exp=srt([...all,...extra]);others=[]}else{exp=srt([...expectedList(s),...extra.filter(a=>!inn[a.id])].filter((a,i,arr)=>arr.indexOf(a)===i));const gone=all.filter(a=>out[a.id]);others=srt(all.filter(a=>!exp.includes(a)&&!out[a.id]));exp=[...exp,...gone]}
+  let exp,others;if(rep){exp=srt([...all,...extra]);others=[]}else{exp=srt([...expectedList(s),...extra.filter(a=>!inn[a.id])].filter((a,i,arr)=>arr.indexOf(a)===i));const gone=all.filter(a=>out[a.id]);const oth=srt(all.filter(a=>!exp.includes(a)&&!out[a.id]));const moved=oth.filter(a=>pres[a.id]);others=oth.filter(a=>!pres[a.id]);exp=[...exp,...moved,...gone]}
+  const guest=new Set([...extra.filter(a=>!inn[a.id]),...(rep?[]:all.filter(a=>pres[a.id]&&!expectedList(s).includes(a)&&!out[a.id]&&!inn[a.id]))].map(a=>a.id));
   const P=Object.values(pres).filter(v=>v==='P').length;
   h+=`<div class="ch" style="margin-top:12px"><h3>Presenças · ${P}</h3>${rep?'':'<button class="btn sm ghost" data-a="allP">Todos P</button>'}</div>`;
   const awS=Object.values(ctx().awards||{}).filter(x=>x.sess===s.id);const types=M.awardTypes||[];
@@ -190,11 +192,11 @@ function renderSess(){const s=getSess(),cd=CD(),k=L.seasonOf(s.data),t=turma(s.t
       trr=`<div class="awrow"><span class="sm muted" style="width:100%">Vem antes noutro dia:</span>${opts.map(z=>`<button class="chip" data-a="trocaSet" data-id="${a.id}" data-to="${z.id}">${DOW[L.wdOf(z.data)]} ${fmtD(z.data).slice(0,5)}</button>`).join('')||'<span class="sm muted">Sem aulas próximas desta turma.</span>'}</div>`}
     const outTo=out[a.id];const inFrom=inn[a.id];
     const mid=outTo?`<span class="tag t-blue">→ ${(()=>{const z=getSessById(outTo);return z?DOW[L.wdOf(z.data)]+' '+fmtD(z.data).slice(0,5):'outro dia'})()}</span>`:`<div class="pfj">${(rep?['P']:['P','F','J']).map(x=>`<button class="m ${x} ${v===x?'on':''}" data-a="mark" data-id="${a.id}" data-s="${x}">${x}</button>`).join('')}</div>`;
-    return `<div class="li"><div class="grow"><div class="nm nm2">${esc(nameOf(a))}${pts?` <span class="tag t-blue">+${pts}</span>`:''}</div><div class="muted sm">${esc(a.grau||'')}${inFrom?`${a.grau?' · ':''}<b>troca de ${(()=>{const z=getSessById(inFrom);return z?DOW[L.wdOf(z.data)]+' '+fmtD(z.data).slice(0,5):''})()}</b>`:''}</div></div>
+    const gst=guest.has(a.id);return `<div class="li"${gst?' style="box-shadow:inset 3px 0 0 #EF9F27"':''}><div class="grow"><div class="nm nm2"${gst?' style="color:#EF9F27"':''}>${esc(nameOf(a))}${pts?` <span class="tag t-blue">+${pts}</span>`:''}</div><div class="muted sm">${esc(a.grau||'')}${inFrom?`${a.grau?' · ':''}<b>troca de ${(()=>{const z=getSessById(inFrom);return z?DOW[L.wdOf(z.data)]+' '+fmtD(z.data).slice(0,5):''})()}</b>`:''}</div></div>
       ${rep?'':`<button class="star ${trOp||outTo?'on':''}" data-a="${outTo?'trocaDel':'sessTr'}" data-id="${a.id}" aria-label="Troca de dia" title="Troca de dia">⇄</button>`}<button class="star ${op?'on':''}" data-a="sessAw" data-id="${a.id}" aria-label="Prémio">★</button>${mid}</div>${awr}${trr}`};
   h+=exp.length?`<div class="list">${exp.map(row).join('')}</div>`:empty('Ninguém inscrito nesta turma.');
-  if(others.length)h+=`<details><summary>Outros da turma (${others.length})</summary><div class="list">${others.map(row).join('')}</div></details>`;
-  h+=`<p class="muted sm">${rep?'Na reposição só se registam presenças — quem não vem não leva falta.':'P presente · F falta · J justificada. ⇄ troca de dia · ★ pontos extra.'}</p>`;
+  if(others.length)h+=`<details data-ot${UI.sess.othOpen?' open':''}><summary>Outros da turma (${others.length})</summary><div class="list">${others.map(row).join('')}</div></details>`;
+  h+=`<p class="muted sm">${rep?'Na reposição só se registam presenças — quem não vem não leva falta.':'P presente · F falta · J justificada. ⇄ troca de dia · ★ pontos extra.'}${guest.size?' <span style="color:#EF9F27">●</span> laranja: não costuma treinar neste dia/turma.':''}</p>`;
   h+=`<label>Nota rápida</label><input value="${esc(s.nota||'')}" data-c="sessF" data-k="nota" placeholder="ex.: muito agitados, trocar o jogo">`;
   if(!s.virtual)h+=`<button class="btn danger block" data-a="sessDel">${rep?'Apagar esta aula':'Limpar registo desta aula'}</button>`;
   openSheet(h)}
