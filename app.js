@@ -362,7 +362,7 @@ function occTurma(tid,sl,act,lot,first){const rows=sl.filter(x=>x.s.t===tid);if(
 function turmaLot(sl,lots){const o={};for(const x of sl){const v=lots?lots[x.s.t]:x.lot;if(v&&!(x.s.t in o))o[x.s.t]=+v}return o}
 function lotsBySlot(sl,byT){return Object.fromEntries(sl.map(x=>[x.si,byT[x.s.t]||0]))}
 function earn(n,pct){const cd=CD(),cfg=cd.cfg||{},m=today().slice(0,7);const c=capacity();
-  if(cd.modelo==='gestao'){const poup=+L.hist(cfg.poupMensal,m)?.v||0,sh=+(cfg.poupShare??50);const rec=n*c.avg;return{rec,tr:rec*(1-pct/100)-poup*(1-sh/100),ent:rec*pct/100-poup*sh/100}}
+  if(cd.modelo==='gestao'){const poup=+L.hist(cfg.poupMensal,m)?.v||0,sh=L.poupShareAt(cfg,m);const rec=n*c.avg;return{rec,tr:rec*(1-pct/100)-poup*(1-sh/100),ent:rec*pct/100-poup*sh/100}}
   if(cfg.modeloPag==='aula'){const tr=Math.round(slotDays()*4.33)*(+cfg.valorAula||0);return{rec:tr,tr,ent:0,fixo:true}}
   const tr=n*(+cfg.valorAluno||0);return{rec:tr,tr,ent:0}}
 V.horarios=()=>{const c=setDraft().c;c.horarios.sort((a,b)=>a.desde<b.desde?-1:1);const ci=curHorIdx(c.horarios);

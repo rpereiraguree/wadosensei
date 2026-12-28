@@ -167,6 +167,12 @@ body.nosel{user-select:none;-webkit-user-select:none}
 .lockbar{display:flex;align-items:center;gap:10px;background:var(--chip);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .tin[readonly]{background:transparent;border-color:transparent}
 </style>
+<script>
+// dentro da versão nova: mesmo aspeto, sem emojis
+if(parent!==window){document.documentElement.classList.add('pele');const E=/[\p{Extended_Pictographic}\uFE0F]+\s?/gu;
+const lim=n=>{const w=document.createTreeWalker(n,4);let t;const l=[];if(n.nodeType===3)l.push(n);while(t=w.nextNode())l.push(t);for(const x of l)if(!/SCRIPT|STYLE|TEXTAREA/.test(x.parentNode?.tagName)&&E.test(x.data)){E.lastIndex=0;const v=x.data.replace(E,'');if(v!==x.data)x.data=v}};
+new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(lim))).observe(document.documentElement,{childList:true,subtree:true})}
+</script><link rel="stylesheet" href="pele.css?v=2">
 </head>
 <body>
 <header id="hdr"><h1>Wado Sensei</h1></header>

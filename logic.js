@@ -51,7 +51,9 @@ export function pendingCancelled(stored){const reposed=new Set();for(const s of 
   return Object.values(stored).filter(s=>s.estado==='cancelada'&&!reposed.has(s.id)).sort((a,b)=>a.data<b.data?-1:1)}
 export function reposedBy(stored,id){return Object.values(stored).find(s=>(s.repoe||[]).includes(id))||null}
 const monday=s=>addDays(s,-((wdOf(s)+6)%7));
-export function weekNo(club,d){const ep=epocaOf(club,d);const start=ep?.inicio||`${seasonOf(d)}-09-01`;return Math.floor(dayDiff(monday(start),monday(d))/7)+1}
+// semana de treino: as semanas em que todas as aulas caem numa pausa (Natal, férias) não contam
+export function weekNo(club,d){const ep=epocaOf(club,d),fim=monday(d);let n=0;
+  for(let w=monday(ep?.inicio||`${seasonOf(d)}-09-01`);w<=fim;w=addDays(w,7)){let tem=0,off=0;for(let i=0;i<7;i++){const x=addDays(w,i),q=slotsOn(club,x).length;tem+=q;if(q&&pausaIn(club,x))off+=q}if(!(tem&&tem===off))n++}return Math.max(1,n)}
 export function suggestCode(club,stored,s){const k=seasonOf(s.data);
   const n=Object.values(stored).filter(x=>x.id!==s.id&&x.turma===s.turma&&isGiven(x)&&seasonOf(x.data)===k&&(x.data<s.data||(x.data===s.data&&(x.ini||'')<(s.ini||'')))).length;
   const t=(club.turmas||[]).find(t=>t.id===s.turma);return `${t?.pre||s.turma}-S${pad(weekNo(club,s.data))}A${pad(n+1)}`}
@@ -89,6 +91,8 @@ export function monthValue(club,ath,ctx,k,m){const e=enr(ath,k)||{};const f=freq
   let r=rule('irmao');if(r&&val(r)&&ath.irmaos){const g=ath.irmaos.trim().toLowerCase();if(Object.values(ctx.athletes).some(o=>o.id!==ath.id&&(o.irmaos||'').trim().toLowerCase()===g&&activeIn(o,k,m)))desc.push(['Irmão no karaté',val(r)])}
   r=rule('irmaoOutra');if(r&&val(r)&&ath.irmaoOutra)desc.push(['Irmão noutra modalidade',val(r)]);
   r=rule('amigo');if(r&&val(r)&&amigoWindows(ath,ctx.athletes,ctx.payments,+r.meses||3).some(([a,b])=>m>=a&&m<=b))desc.push(['Traz um amigo',val(r)]);
+  // descMaior: a partir desse mês os descontos não se somam, fica só o mais vantajoso
+  if(club.cfg?.descMaior&&m>=club.cfg.descMaior&&desc.length>1){desc.sort((a,b)=>b[1]-a[1]);desc.length=1}
   let tot=desc.reduce((s,x)=>s+x[1],0);const max=club.cfg?.descMax===''||club.cfg?.descMax==null?Infinity:+club.cfg.descMax;if(tot>max)tot=max;
   const pz=pauseFactor(club,e.turma,m);return{v:round2(Math.max(0,base-tot)*pz.f),f,base,desc,descTot:tot,pausa:pz.f<1?pz:null}}
 export function monthStatus(club,ath,ctx,k,m){const e=enr(ath,k);if(!e||!activeIn(ath,k,m)||!(club.epocas?.[k]?.meses||[]).includes(m))return null;
@@ -102,7 +106,9 @@ export function monthStatus(club,ath,ctx,k,m){const e=enr(ath,k);if(!e||!activeI
 export function dueList(club,ctx,k,upto){const o=[];for(const m of (club.epocas?.[k]?.meses||[])){if(m>upto)continue;
   for(const a of Object.values(ctx.athletes)){const s=monthStatus(club,a,ctx,k,m);if(s&&s.st==='falta')o.push({id:a.id,m,v:s.v,f:s.val.f})}}return o}
 export function recebido(ctx,m){let r=0;const p=ctx.payments[m]||{};for(const id in p)if(p[id].s==='P')r+=+p[id].v||0;return round2(r)}
-export function finGestao(club,ctx,k,m){const cfg=club.cfg||{};const pct=(+hist(cfg.pctEspaco,m)?.v||0)/100,sh=(+(cfg.poupShare??50))/100;
+// parte da poupança paga pelo clube, em %: pode mudar a partir de um mês (poupShares); antes disso vale poupShare
+export const poupShareAt=(cfg,m)=>+(hist(cfg?.poupShares,m)?.v??cfg?.poupShare??50);
+export function finGestao(club,ctx,k,m){const cfg=club.cfg||{};const pct=(+hist(cfg.pctEspaco,m)?.v||0)/100,sh=poupShareAt(cfg,m)/100;
   const rec=recebido(ctx,m),poup=rec>0?(+hist(cfg.poupMensal,m)?.v||0):0;
   const due=dueList(club,ctx,k,m).reduce((a,x)=>a+x.v,0);
   return{rec,poup,sh:sh*100,pct:pct*100,ent:round2(rec*pct-poup*sh),tr:round2(rec*(1-pct)-poup*(1-sh)),due:round2(due),dueEnt:round2(due*pct),dueTr:round2(due*(1-pct))}}
