@@ -251,6 +251,6 @@ button.lin{width:100%;text-align:left}.lin em{font-style:normal;font-size:13px;c
 #papel h2{margin:7mm 0 2mm;font-size:10.5pt;font-weight:600}#papel .r{display:flex;justify-content:space-between;gap:12px;padding:1.7mm 0;border-top:.5pt solid #ccc;break-inside:avoid}#papel .r em{font-style:normal;color:#666}#papel .r b{font-weight:500;white-space:nowrap}#papel .t{font-weight:700}#papel .t b{font-weight:700}#papel .l{color:#666}#papel .rb{display:flex;gap:1mm;height:3.5mm;margin:0 0 3mm}#papel .rb i{border-radius:2mm}
 #papel .ass{display:flex;gap:14mm;margin-top:14mm;break-inside:avoid;color:#555}#papel .ass>div{flex:1}#papel .ass i{display:block;height:9mm;margin-bottom:3mm;border-bottom:.5pt solid #111}}
 .campo>.cresce{flex:1}
-.aula{position:relative}.aula.prox{border:1.5px solid #6FE3A1}.aula.prox.hora{border-color:#FFD440}.selo{position:absolute;left:14px;top:-10px;height:20px;padding:0 9px;border-radius:10px;background:#6FE3A1;color:#0A0A0A;font-size:12px;line-height:20px;font-weight:600}
+.aula{position:relative}.aula.prox{border:1.5px solid #6FE3A1}.aula.prox.hora{border-color:#FFD440}
 .barra .origem{position:absolute;right:0;top:-42px;height:40px;padding:0 14px;border-radius:20px;background:#6FE3A1;color:#0A0A0A;font-weight:600}
 .fazer .tarefa .x{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}.fazer .tarefa .x>span{flex:none;max-width:100%}.fazer .tarefa small{line-height:15px}
