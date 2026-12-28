@@ -1,8 +1,8 @@
-// Versão nova: funciona sem rede. Só mexe na sua própria cache (nunca na da app atual).
-const CACHE='wadonova-v1';
-const SHELL=['./','index.html','nova.css','nova.js','logic.js','store.js','foto.jpg','archivo.woff2','manifest.webmanifest','icon-192.png','icon-512.png'];
+// Funciona sem rede, na versão nova e na anterior (atual.html).
+const CACHE='wadonova-v2';
+const SHELL=['./','index.html','nova.css','nova.js','logic.js','store.js','atual.html','app.js','seed.js','foto.jpg','archivo.woff2','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('wadonova-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&/^wado(nova|sensei)-/.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const guarda=(req,res)=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(x=>x.put(req,c))}return res};
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;
   if(u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/')){e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(res=>guarda(e.request,res))));return}

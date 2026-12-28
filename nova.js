@@ -86,10 +86,13 @@ function alertas(){const cd=CD(),k=K(),t=today(),cx=ctx(),al=[];if(!k)return al;
 /* ---------- navegação ---------- */
 const guardaUI=tab=>{try{sessionStorage.setItem('ws_ui',JSON.stringify({club:UI.club,tab}))}catch(e){}};
 // o que ainda não foi redesenhado abre na app atual, já no clube e no separador certos, com uma barra para voltar
-function irAtual(tab){if($('#atual'))return;if(tab)guardaUI(tab);const de=!!UI.folha;fechar(true);const x=document.createElement('section');x.id='atual';
-  x.innerHTML=`<button data-a="voltaNova">${ic('<path d="M15 5l-7 7 7 7"/>',18)}Voltar à versão nova</button><iframe title="App atual" src="../${DEMO?'?demo':''}"></iframe>`;
-  document.body.append(x);$('#view').inert=true;document.body.style.overflow='hidden';try{de?history.replaceState({i:1},''):history.pushState({i:1},'')}catch(e){}x.querySelector('button').focus({preventScroll:true})}
-function saiAtual(){const x=$('#atual');if(!x)return false;x.remove();$('#view').inert=false;document.body.style.overflow='';if(UI.club)guardaUI('aulas');if(DEMO){location.reload();return true}onData();return true}
+function irAtual(tab,acao,id){if($('#atual'))return;if(tab)guardaUI(tab);const de=!!UI.folha;fechar(true);const x=document.createElement('section');x.id='atual';
+  x.innerHTML=`<button data-a="voltaNova">${ic('<path d="M15 5l-7 7 7 7"/>',18)}Voltar à versão nova</button><iframe title="App atual" src="atual.html${DEMO?'?demo':''}"></iframe>`;
+  document.body.append(x);$('#view').inert=true;document.body.style.overflow='hidden';try{de?history.replaceState({i:1},''):history.pushState({i:1},'')}catch(e){}x.querySelector('button').focus({preventScroll:true});if(acao)pede(x.querySelector('iframe'),acao,id,0)}
+// abre logo o ecrã certo da app atual, assim que ela tiver os dados
+function pede(f,acao,id,n){if(!f.isConnected||n>100)return;const d=f.contentDocument;if(!d?.querySelector('#tabs button')){setTimeout(()=>pede(f,acao,id,n+1),100);return}
+  const b=d.createElement('button');b.hidden=true;b.dataset.a=acao;if(id)b.dataset.id=id;d.body.append(b);b.click();b.remove()}
+function saiAtual(){const x=$('#atual');if(!x)return false;x.remove();$('#view').inert=false;document.body.style.overflow='';if(UI.club)guardaUI('aulas');if(DEMO){setTimeout(()=>location.reload(),150);return true}onData();return true}
 let _t;function aviso(t){const el=$('#aviso');el.textContent=t;el.classList.add('on');clearTimeout(_t);_t=setTimeout(()=>el.classList.remove('on'),2200)}
 function sendMsg(a,txt){const l=L.msgLink(a?.tel,a?.canal,txt);if(l){window.open(l,'_blank');return}
   if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>aviso('Sem telemóvel na ficha: mensagem copiada'),()=>prompt('Copia a mensagem',txt));else prompt('Copia a mensagem',txt)}
@@ -102,7 +105,7 @@ function render(){const v=$('#view');
   const cs=Object.values(DB.clubs).filter(c=>c.doc);
   if(!cs.length){v.innerHTML='<div class="espera"><div>Ainda não há clubes nesta conta.<button class="cheio" data-a="atual">Criar na app atual</button></div></div>';return}
   if(!UI.club||!CL()?.doc){UI.club=null;fechar(true);v.innerHTML=vClubes(cs);return}
-  guardaUI('aulas');v.innerHTML=vInicio();poe()}
+  if(!$('#atual'))guardaUI('aulas');v.innerHTML=vInicio();poe()}
 
 function vClubes(cs){const era=UI.club;const h=cs.sort((a,b)=>a.doc.nome.localeCompare(b.doc.nome,'pt')).map(c=>{UI.club=c.doc.id;_ctx=null;const d=c.doc,t=today();
     const p=L.sessionsBetween(d,c.sessions,t,L.addDays(t,30)).find(s=>s.estado!=='feriado'&&s.estado!=='cancelada'),n=alertas().length,nm=nomeClube(d);
@@ -120,11 +123,11 @@ function legenda(d){if(!d)return'';const r=d.ss.find(s=>s.tipo==='reposicao');if
   if(d.ss.some(s=>s.tipo==='extra'))return'Aula extra';if(!d.ss.length)return'Evento';
   const sg=segunda(d.data),ds=[];for(let i=0;i<7;i++){const x=L.addDays(sg,i);if(L.slotsOn(CD(),x).length)ds.push(x)}const n=ds.indexOf(d.data)+1;return `Semana ${semanaDe(d.data)}${n?', D'+n:''}`}
 function vAula(s,larga,claro){const t=turma(s.turma),fut=s.data>today();const f=s.fim?'até '+esc(s.fim):'';
-  if(s.estado==='cancelada'){const r=L.reposedBy(CL().sessions,s.id);return `<div class="aula canc${larga}"><button class="cab" data-a="mesAtual"><span class="l1"><b>${esc(t.nome)}</b><span>${f}</span></span><div class="num">${esc(s.ini)}</div></button><div class="nota">Cancelada${s.motivo?': '+esc(s.motivo):''}. ${r?'Reposta '+dCurto(r.data)+' '+L.mShort(r.data).toLowerCase()+'.':'Por repor.'}</div>${r?'':'<button class="ir" data-a="mesAtual">Repor</button>'}</div>`}
+  if(s.estado==='cancelada'){const r=L.reposedBy(CL().sessions,s.id);return `<div class="aula canc${larga}"><button class="cab" data-a="alterar" data-id="${esc(s.id)}" aria-label="Alterar a aula de ${esc(t.nome)}"><span class="l1"><b>${esc(t.nome)}</b><span>${f}</span></span><div class="num">${esc(s.ini)}</div></button><div class="nota">Cancelada${s.motivo?': '+esc(s.motivo):''}. ${r?'Reposta '+dCurto(r.data)+' '+L.mShort(r.data).toLowerCase()+'.':'Por repor.'}</div>${r?'':'<button class="ir" data-a="alterar" data-id="${esc(s.id)}">Repor</button>'}</div>`}
   const rep=s.tipo&&s.tipo!=='normal',P=Object.values(s.pres||{}).filter(v=>v==='P').length,ex=expectedList(s).length,tot=rep?P:Math.max(ex,P);
   const cta=P?`${P}${rep?'':' de '+tot} presente${(rep?P:tot)===1?'':'s'}`:fut?(rep?'Aberta a toda a turma':`${tot} esperado${tot===1?'':'s'}`):rep?'Por registar':`0 de ${tot} presentes`;
-  return `<div class="aula${rep?' repo':isAlt(s)?' hora':''}${larga}"><button class="cab" data-a="mesAtual" aria-label="Alterar a aula de ${esc(t.nome)}"><span class="l1"><b>${esc(t.nome)}</b><span>${f}</span></span><div class="num">${esc(s.ini)}</div></button>${pontos(P,Math.max(1,tot))}<div class="conta">${cta}</div><div class="plano"><span>Plano</span><span>${esc(s.plano||codigo(s,true))}</span></div><div class="resp"></div><button class="ir${claro?' claro':''}" data-a="presencas" data-id="${esc(s.id)}">Presenças</button></div>`}
-function vEvento(e){const l=[e.local,(e.horario||'').trim().split('\n')[0]].filter(Boolean).join(', ');return `<div class="aula larga evento"><div class="l1"><b>${esc(e.nome)}</b><span>Evento</span></div><div class="nota">${esc(l)}</div><button class="ir claro" data-a="mesAtual">Inscrições</button></div>`}
+  return `<div class="aula${rep?' repo':isAlt(s)?' hora':''}${larga}"><button class="cab" data-a="alterar" data-id="${esc(s.id)}" aria-label="Alterar a aula de ${esc(t.nome)}"><span class="l1"><b>${esc(t.nome)}</b><span>${f}</span></span><div class="num">${esc(s.ini)}</div></button>${pontos(P,Math.max(1,tot))}<div class="conta">${cta}</div><div class="plano"><span>Plano</span><span>${esc(s.plano||codigo(s,true))}</span></div><div class="resp"></div><button class="ir${claro?' claro':''}" data-a="presencas" data-id="${esc(s.id)}">Presenças</button></div>`}
+function vEvento(e){const l=[e.local,(e.horario||'').trim().split('\n')[0]].filter(Boolean).join(', ');return `<div class="aula larga evento"><div class="l1"><b>${esc(e.nome)}</b><span>Evento</span></div><div class="nota">${esc(l)}</div><button class="ir claro" data-a="evento" data-id="${esc(e.id)}">Inscrições</button></div>`}
 function vInicio(){const cd=CD(),k=K();DIAS=dias();const al=alertas().length;const agora=today();
   const {todo,done}=tarefas();const hj=done.filter(t=>t.doneAt===agora);
   const bd=k?L.upcomingBirthdays(athsIn(k,'',curMonth(k)),agora,30)[0]:null;
@@ -187,7 +190,7 @@ const A={
   atual:()=>irAtual(),voltaNova:()=>{const v=history.state?.i;saiAtual();if(v)history.back()},
   clube:d=>{UI.club=d.id;pref('club',d.id);UI.dia=null;_ctx=null;try{history.pushState({c:1},'')}catch(e){}render();scrollTo(0,0)},
   clubes:()=>{UI.club=null;UI.dia=null;_ctx=null;try{sessionStorage.removeItem('ws_ui')}catch(e){}render();scrollTo(0,0)},
-  tab:d=>irAtual(d.t),mesAtual:()=>irAtual('mes'),aulasAtual:()=>irAtual('aulas'),anivAtual:()=>irAtual('aniv'),
+  tab:d=>irAtual(d.t),mesAtual:()=>irAtual('mes'),aulasAtual:()=>irAtual('aulas','addMenu'),alterar:d=>irAtual('aulas','alterSess',d.id),evento:d=>irAtual('aulas','editEv',d.id),anivAtual:()=>irAtual('aniv'),
   alertas:()=>abrir(vAlertas),fechar:()=>history.state?.f?history.back():fechar(),
   presencas:d=>{const v=getSessById(d.id);if(!v)return;UI.sess={id:d.id,v,ab:null,tipo:'',outros:false};abrir(vPresencas)},
   marca:d=>{const s=getSess();s.pres=s.pres||{};if(s.pres[d.id]===d.s)delete s.pres[d.id];else s.pres[d.id]=d.s;if(Object.keys(s.pres).length)s.estado='dada';if(s.estado==='dada')dada(s);saveSess(s)},
