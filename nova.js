@@ -118,7 +118,7 @@ function sendMsg(a,txt){const l=L.msgLink(a?.tel,a?.canal,txt);if(l){window.open
   if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>aviso('Sem telemóvel na ficha: mensagem copiada'),()=>prompt('Copia a mensagem',txt));else prompt('Copia a mensagem',txt)}
 
 /* ---------- ecrãs ---------- */
-function render(){pinta();ladoPC()}
+function render(){document.body.classList.toggle('pc',!!(PC()&&DB.user&&UI.club&&CL()?.doc&&!$('#atual')));pinta();ladoPC()}
 function pinta(){const v=$('#view');
   if(!DB.authReady){v.innerHTML='<div class="espera">A carregar…</div>';return}
   if(!DB.user){fechar(true);v.innerHTML=`<div class="entrada"><img class="foto" src="foto.jpg" alt=""><div class="veu"></div><div class="pe"><h1>Wado<br>Sensei</h1>${UI.falhou?'<p class="falhou" role="alert">Não foi possível entrar. Verifica a ligação à internet e tenta outra vez.</p>':''}<button class="cheio" data-a="login">Entrar com Google</button></div></div>`;return}
@@ -143,17 +143,17 @@ function vClubes(cs){const era=UI.club;const h=cs.sort((a,b)=>a.doc.nome.localeC
 // dias da roleta: três semanas para trás, dois meses para a frente
 // no computador recua até ao início da época
 function dias(){const t=today(),tr=L.addDays(t,-21),ini=PC()&&CD().epocas?.[K()]?.inicio,a=ini&&ini<tr?ini:tr,b=L.addDays(t,60),o={};
-  for(const s of L.sessionsBetween(CD(),CL().sessions,a,b))if(s.estado!=='feriado')(o[s.data]||(o[s.data]={data:s.data,ss:[],ev:[]})).ss.push(s);
+  for(const s of L.sessionsBetween(CD(),CL().sessions,a,b))if(s.estado==='feriado'){if(PC()){const p=(CD().cfg?.pausas||[]).find(p=>p.desde&&s.data>=p.desde&&s.data<=(p.ate||p.desde)),de=p?p.desde:s.data,q=de+'~';o[q]=o[q]||{data:de,k:q,ss:[],ev:[],pausa:p?p.motivo||'Pausa':s.motivo||'Feriado',cfg:!!p,ate:p?p.ate||p.desde:s.data}}}else (o[s.data]||(o[s.data]={data:s.data,ss:[],ev:[]})).ss.push(s);
   for(const e of Object.values(ctx().events))if(e.data>=a&&e.data<=b)(o[e.data]||(o[e.data]={data:e.data,ss:[],ev:[]})).ev.push(e);
-  return Object.values(o).sort((x,y)=>x.data<y.data?-1:1)}
+  return Object.values(o).map(d=>({...d,k:d.k||d.data})).sort((x,y)=>x.k<y.k?-1:1)}
 let DIAS=[];
 // ponto de origem da roleta: hoje, se houver aula ou evento; senão, o dia da próxima aula
-const origem=()=>{const i=DIAS.findIndex(d=>d.data>=today());return i<0?DIAS.length-1:i};
-const idx=()=>{let i=DIAS.findIndex(d=>d.data===UI.dia);if(i<0&&UI.dia)i=DIAS.findIndex(d=>d.data>=UI.dia);return i<0?origem():i};
+const origem=()=>{const t=today(),j=DIAS.findIndex(d=>!d.pausa&&d.data===t);if(j>=0)return j;const i=DIAS.findIndex(d=>d.pausa?d.ate>=t:d.data>=t);return i<0?DIAS.length-1:i};
+const idx=()=>{let i=DIAS.findIndex(d=>d.k===UI.dia);if(i<0&&UI.dia)i=DIAS.findIndex(d=>d.data>=UI.dia);return i<0?origem():i};
 const agoraH=()=>{const d=new Date();return L.pad(d.getHours())+':'+L.pad(d.getMinutes())};
 // a próxima aula: a primeira que ainda não acabou
 function proxima(){const t=today(),h=agoraH();for(const d of DIAS)if(d.data>=t)for(const s of d.ss)if(s.estado!=='cancelada'&&(d.data>t||(s.fim||s.ini||'')>=h))return s.id;return null}
-function legenda(d){if(!d)return'';const r=d.ss.find(s=>s.tipo==='reposicao');if(r){const o=(r.repoe||[]).map(id=>CL().sessions[id]?.data||id.split('_')[0]).sort()[0];return 'Reposição'+(o?' de '+dMes(o):'')}
+function legenda(d){if(!d)return'';if(d.pausa)return emPausa(d)?`${d.pausa}, sem aulas até ${dMes(d.ate)}`:`Sem aulas, ${entreD(d)}`;const r=d.ss.find(s=>s.tipo==='reposicao');if(r){const o=(r.repoe||[]).map(id=>CL().sessions[id]?.data||id.split('_')[0]).sort()[0];return 'Reposição'+(o?' de '+dMes(o):'')}
   if(d.ss.some(s=>s.tipo==='extra'))return'Aula extra';if(!d.ss.length)return'Evento';
   const sg=segunda(d.data),ds=[];for(let i=0;i<7;i++){const x=L.addDays(sg,i);if(L.slotsOn(CD(),x).length)ds.push(x)}const n=ds.indexOf(d.data)+1;return `Semana ${semanaDe(d.data)}${n?', Dia '+n:''}`}
 function vAula(s,larga,claro){const t=turma(s.turma),fut=s.data>today();const f=s.fim?'até '+esc(s.fim):'';
@@ -171,17 +171,19 @@ function vInicio(){const cd=CD(),k=K();DIAS=dias();const px=proxima(),al=alertas
   <button class="sino" data-a="alertas" aria-label="${al?al+' alerta'+(al>1?'s':''):'Sem alertas'}">${ic(I.sino,24)}${al?`<b>${al}</b>`:''}</button></header>
   <div class="barra"><button class="origem" id="origem" data-a="origem" hidden></button><div id="legenda" aria-live="polite"></div><button data-a="aulasAtual">${ic(I.mais,14)}Adicionar</button><button data-a="mesAtual">Aulas do mês${ic(I.dir,14)}</button></div>
   ${DB.error?`<div class="erro" role="alert">${esc(DB.error)}</div>`:''}
-  ${DIAS.length?`<div class="roleta" id="roleta" tabindex="0" role="group" aria-label="Aulas, usa as setas do teclado para mudar"><div class="fila" id="fila">${DIAS.map(d=>`<div class="dia">${d.ev.map(vEvento).join('')}${d.ss.map((s,i,a)=>vAula(s,a.length%2&&i===a.length-1?' larga':'',s.id===px)).join('')}</div>`).join('')}</div></div>`:'<div class="barra" style="margin-top:0">Sem aulas nos próximos dias.</div>'}
+  ${DIAS.length?`<div class="roleta" id="roleta" tabindex="0" role="group" aria-label="Aulas, usa as setas do teclado para mudar"><div class="fila" id="fila">${DIAS.map(d=>d.pausa?vPausa(d):`<div class="dia">${d.ev.map(vEvento).join('')}${d.ss.map((s,i,a)=>vAula(s,a.length%2&&i===a.length-1?' larga':'',s.id===px)).join('')}</div>`).join('')}</div></div>`:'<div class="barra" style="margin-top:0">Sem aulas nos próximos dias.</div>'}
   ${PC()?baixoPC():`<div class="baixo"><section class="cx fazer"><button class="l1" data-a="lista"><h2>A fazer</h2><span>${todo.length>2?`${todo.length} ${ic(I.dir,14)}`:ic(I.dir,14)}</span></button>${todo.slice(0,2).map(t=>linTar(t)).join('')}${todo.length<2?`<button class="tarefa nv" data-a="novaTar">${ic(I.mais,18,1.8)}<span class="x">Nova tarefa</span></button>`:''}</section>
   ${bd?`<button class="cx aniv" data-a="anivAtual"><b>Aniversário</b><span class="d"><span class="num">${+bd.d.slice(8)}</span>${L.mShort(bd.d).toLowerCase()}</span><span class="n">${esc(nameOf(bd.a).split(' ')[0])}, faz ${bd.age}</span></button>`:''}</div>`}
   ${menu('inicio')}</div>`}
+const emPausa=d=>d.pausa&&d.data<=today()&&d.ate>=today(),entreD=d=>d.ate===d.data?dMes(d.data):`${dMes(d.data)} a ${dMes(d.ate)}`;
+function vPausa(d){return `<div class="dia"><div class="aula pausa"><div class="l1"><b>${d.cfg?'Pausa':'Feriado'}</b></div><strong>${esc(d.pausa)}</strong><p>${entreD(d)}</p><p>Sem aulas</p>${d.cfg?'<button class="ir" data-a="inPausas">Editar</button>':''}</div></div>`}
 // põe a roleta no dia escolhido, sem redesenhar o ecrã
 function poe(anima){const f=$('#fila'),t=$('#titulo');if(!t)return;if(!f){t.textContent=dLongo(today());return}const i=idx(),d=DIAS[i];
-  if(!anima)f.classList.add('mexe');f.style.transform=`translateX(calc(${-i} * (100% + 10px)))`;if(!anima){f.offsetWidth;f.classList.remove('mexe')}
-  t.textContent=d.data===today()?'Hoje, '+dMes(d.data):dLongo(d.data);$('#legenda').textContent=legenda(d);
-  [...f.children].forEach((x,n)=>{x.inert=PC()?n<i-1||n>i+Math.ceil(($('#roleta').clientWidth||0)/450):n!==i});
-  const o=origem(),b=$('#origem'),h=DIAS[o].data===today();b.hidden=i===o;b.innerHTML=i<o?`${h?'Hoje':'Próxima aula'}${ic(I.dir,14)}`:`${ic('<path d="M15 5l-7 7 7 7"/>',14)}${h?'Hoje':'Próxima aula'}`}
-const vai=n=>{UI.dia=DIAS[Math.max(0,Math.min(DIAS.length-1,n))].data;poe(true)};
+  if(!anima)f.classList.add('mexe');f.style.transform=PC()?`translateX(${-f.children[i].offsetLeft}px)`:`translateX(calc(${-i} * (100% + 10px)))`;if(!anima){f.offsetWidth;f.classList.remove('mexe')}
+  t.textContent=emPausa(d)?'Hoje, '+dMes(today()):d.pausa?d.pausa:d.data===today()?'Hoje, '+dMes(d.data):dLongo(d.data);$('#legenda').textContent=legenda(d);
+  [...f.children].forEach((x,n)=>{x.inert=PC()?n<i-1||n>i+Math.ceil(($('#roleta').clientWidth||0)/215):n!==i});
+  const o=origem(),b=$('#origem'),h=DIAS[o].data===today()||emPausa(DIAS[o]);b.hidden=i===o;b.innerHTML=i<o?`${h?'Hoje':'Próxima aula'}${ic(I.dir,14)}`:`${ic('<path d="M15 5l-7 7 7 7"/>',14)}${h?'Hoje':'Próxima aula'}`}
+const vai=n=>{UI.dia=DIAS[Math.max(0,Math.min(DIAS.length-1,n))].k;poe(true)};
 
 /* ---------- tarefas ---------- */
 function tarefas(){const a=Object.values(CL().tasks||{});return{todo:a.filter(t=>!t.done).sort((x,y)=>(x.ord??0)-(y.ord??0)),done:a.filter(t=>t.done)}}
@@ -194,9 +196,9 @@ const ordFim=()=>{const{todo}=tarefas();return todo.length?Math.max(...todo.map(
 
 /* ---------- folhas ---------- */
 let suja=false;
-function abrir(fn){if(PC()&&UI.tab==='mais'&&PAGF()[UI.lat]?.includes(fn)){const f=$('#folha');UI.volta=UI.volta2=UI.folha=null;UI.pg=fn;f.hidden=true;f.innerHTML='';document.body.style.overflow='';document.body.classList.remove('comfolha');fn();ladoPC();return}const novo=!UI.folha;UI.folha=fn;if(UI.mmIni){UI.mmf=fn;UI.mmIni=false}const f=$('#folha');f.hidden=false;f.classList.toggle('sobe',novo);document.body.style.overflow='hidden';$('#view').inert=!PC();document.body.classList.add('comfolha');fn();ladoPC();if(mestre())f.classList.remove('sobe');if(novo){setTimeout(()=>f.classList.remove('sobe'),440);if(!(mestre()&&history.state?.f))try{history.pushState({f:1},'')}catch(e){}f.querySelector('.fechar')?.focus({preventScroll:true})}}
-function fechar(calado){if(!UI.folha)return;if(UI.volta&&!calado){const f=UI.volta;UI.volta=UI.volta2||null;UI.volta2=null;UI.folha=f;$('#folha').innerHTML='';f();return}UI.volta=UI.volta2=null;CR.on=false;UI.folha=null;UI.sess=null;document.body.classList.remove('comfolha');$('#folha').hidden=true;$('#folha').innerHTML='';document.body.style.overflow='';$('#view').inert=false;if(!calado){render();if(mestre()&&UI.mm)A.mm({t:UI.mm})}}
-const folha=(topo,meio,pe='')=>{if(emPag()){paginaPC(topo,meio,pe);return}document.body.classList.toggle('raiz',mestre()&&UI.folha===UI.mmf);$('#folha').dataset.m=mestre()&&UI.folha===UI.mmf?UI.mm:'';const f=$('#folha'),sc=f.querySelector('.lista')?.scrollTop||0;f.innerHTML=`${fotoFundo()}<div class="corpo"><div class="ftopo">${topo}</div><div class="lista">${meio}</div>${pe}</div>`;f.querySelector('.lista').scrollTop=sc};
+function abrir(fn){if(PC()&&UI.tab==='mais'&&PAGF()[UI.lat]?.includes(fn)){const f=$('#folha');UI.volta=UI.volta2=UI.folha=null;UI.pg=fn;f.hidden=true;f.innerHTML='';document.body.style.overflow='';document.body.classList.remove('comfolha');fn();ladoPC();return}const novo=!UI.folha;UI.folha=fn;if(UI.mmIni){UI.mmf=fn;UI.mmIni=false}const f=$('#folha');f.hidden=false;f.classList.toggle('sobe',novo);document.body.style.overflow='hidden';$('#view').inert=!PC();document.body.classList.toggle('comfolha',!UI.pop);document.body.classList.toggle('pop',!!UI.pop);if(!UI.pop)f.style.left=f.style.top='';fn();ladoPC();if(mestre()||UI.pop)f.classList.remove('sobe');if(novo){setTimeout(()=>f.classList.remove('sobe'),440);if(!(mestre()&&history.state?.f))try{history.pushState({f:1},'')}catch(e){}f.querySelector('.fechar')?.focus({preventScroll:true})}}
+function fechar(calado){if(!UI.folha)return;if(UI.volta&&!calado){const f=UI.volta;UI.volta=UI.volta2||null;UI.volta2=null;UI.folha=f;$('#folha').innerHTML='';f();return}UI.volta=UI.volta2=null;CR.on=false;UI.folha=null;UI.sess=null;document.body.classList.remove('comfolha','pop');UI.pop=null;$('#folha').style.left=$('#folha').style.top='';$('#folha').hidden=true;$('#folha').innerHTML='';document.body.style.overflow='';$('#view').inert=false;if(!calado){render();if(mestre()&&UI.mm)A.mm({t:UI.mm})}}
+const folha=(topo,meio,pe='')=>{if(emPag()){paginaPC(topo,meio,pe);return}document.body.classList.toggle('raiz',mestre()&&UI.folha===UI.mmf);$('#folha').dataset.m=mestre()&&UI.folha===UI.mmf?UI.mm:'';const f=$('#folha'),sc=f.querySelector('.lista')?.scrollTop||0;f.innerHTML=`${fotoFundo()}<div class="corpo"><div class="ftopo">${topo}</div><div class="lista">${meio}</div>${pe}</div>`;f.querySelector('.lista').scrollTop=sc;if(UI.pop)posPop()};
 const ftit=(t,s)=>`<div class="ftit"><div><h1 class="t22">${t}</h1>${s?`<p>${s}</p>`:''}</div><button class="fechar" data-a="fechar" aria-label="Fechar">${ic(I.x,22)}</button></div>`;
 function vAlertas(){const a=alertas();folha(ftit('Alertas'),a.length?a.map(x=>`<button class="al" data-a="alerta" data-t="${x.ir}" data-f="${x.f||''}"><div><b>${esc(x.b)}</b><span>${esc(x.s)}</span></div>${ic(I.dir,16)}</button>`).join(''):'<p class="vazio">Tudo em dia.</p>')}
 
@@ -1115,10 +1117,10 @@ Object.assign(A,{
 
 /* arrastar a roleta com o dedo */
 let D=null,arrastou=false;
-document.addEventListener('pointerdown',e=>{arrastou=false;const r=e.target.closest?.('#roleta');if(r&&e.isPrimary)D={x:e.clientX,y:e.clientY,w:$('#fila').clientWidth+10,i:idx(),dx:0,on:false}});
+document.addEventListener('pointerdown',e=>{arrastou=false;const r=e.target.closest?.('#roleta');if(r&&e.isPrimary)D={x:e.clientX,y:e.clientY,w:$('#fila').clientWidth+10,b:PC()?$('#fila').children[idx()].offsetLeft:0,i:idx(),dx:0,on:false}});
 document.addEventListener('pointermove',e=>{if(!D)return;let d=e.clientX-D.x;if(!D.on){if(Math.abs(d)<8||Math.abs(d)<Math.abs(e.clientY-D.y))return;D.on=true;arrastou=true;try{$('#roleta').setPointerCapture(e.pointerId)}catch(x){}}
-  if((D.i===0&&d>0)||(D.i===DIAS.length-1&&d<0))d*=.3;D.dx=d;const f=$('#fila');if(f){f.classList.add('mexe');f.style.transform=`translateX(${d-D.i*D.w}px)`}});
-const larga=()=>{if(!D)return;const q=D;D=null;if(!q.on)return;$('#fila')?.classList.remove('mexe');const pa=PC()?Math.max(1,Math.round(Math.abs(q.dx)/q.w)):1;vai(q.dx<-50?q.i+pa:q.dx>50?q.i-pa:q.i);setTimeout(()=>{arrastou=false;if(suja)onData()},60)};
+  if((D.i===0&&d>0)||(D.i===DIAS.length-1&&d<0))d*=.3;D.dx=d;const f=$('#fila');if(f){f.classList.add('mexe');f.style.transform=`translateX(${PC()?d-D.b:d-D.i*D.w}px)`}});
+const larga=()=>{if(!D)return;const q=D;D=null;if(!q.on)return;$('#fila')?.classList.remove('mexe');if(PC()){let n=q.i;if(Math.abs(q.dx)>50){const c=[...$('#fila').children],al=q.b-q.dx;n=c.reduce((m,x,j)=>Math.abs(x.offsetLeft-al)<Math.abs(c[m].offsetLeft-al)?j:m,0);if(n===q.i)n+=q.dx<0?1:-1}vai(n);setTimeout(()=>{arrastou=false;if(suja)onData()},60);return}const pa=1;vai(q.dx<-50?q.i+pa:q.dx>50?q.i-pa:q.i);setTimeout(()=>{arrastou=false;if(suja)onData()},60)};
 document.addEventListener('pointerup',larga);document.addEventListener('pointercancel',larga);
 
 /* ---------- computador: só no browser, em ecrã largo e com rato; nunca na app instalada ---------- */
@@ -1179,6 +1181,12 @@ document.addEventListener('paste',e=>{const t=e.target;if(!t.classList?.contains
   tx.split('\n').forEach((r,y)=>r.split('\t').forEach((v,x)=>{if(!v.trim())return;const id=ids[i+y],c=CPC[j+x]?.[0];if(!id||!c){fora++;return}const w=leCel(c,v);if(w==null){mau++;return}l.push([id,c,w])}));
   const n=gravaCel(l),k=t.dataset.k,id=t.dataset.id;t.value=t.defaultValue;listaPC();if(UI.folha===vFicha)vFicha();focaCel(id,k);aviso(`${n} ${n===1?'campo preenchido':'campos preenchidos'}${mau+fora?`, ${mau+fora} por colar`:''}`)});
 
+/* editor da aula: cartão por cima da aula, sem mexer no resto da página */
+function posPop(){const f=$('#folha'),p=UI.pop,h=f.offsetHeight,w=f.offsetWidth,a=p.top-12-h,t=a>=16?a:Math.max(16,Math.min(p.bottom-h,innerHeight-h-16));f.style.left=Math.max(248,Math.min(p.left,innerWidth-w-16))+'px';f.style.top=t+'px'}
+{const g=A.alterar;A.alterar=d=>{const c=PC()&&UI.tab==='inicio'&&(!UI.folha||UI.pop)&&document.querySelector(`#fila [data-a="alterar"][data-id="${CSS.escape(d.id)}"]`)?.closest('.aula');if(c){const r=c.getBoundingClientRect();UI.pop={left:r.left,top:r.top,bottom:r.bottom}}g(d)}}
+A.inPausas=()=>A.pausas({});
+addEventListener('resize',()=>{if(UI.pop)A.fechar();if(PC()&&UI.tab==='inicio'&&$('#fila'))poe()});document.fonts?.ready.then(()=>{if(PC()&&UI.tab==='inicio'&&$('#fila'))poe()});
+document.addEventListener('click',e=>{if(!UI.pop||!e.isTrusted||e.target.closest('#folha')||!e.target.isConnected)return;if(arrastou||e.target.closest('[data-a]'))fechar(true);else A.fechar()},true);
 /* páginas inteiras do computador */
 let RD=0,RT=0;document.addEventListener('wheel',e=>{if(!PC()||!e.target.closest?.('#roleta'))return;const d=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;if(!d||!e.shiftKey&&Math.abs(d)<Math.abs(e.deltaY))return;e.preventDefault();if(Date.now()-RT<260)return;RD+=d;if(Math.abs(RD)>60){vai(idx()+(RD>0?1:-1));RD=0;RT=Date.now()}},{passive:false});
 const barrasPC=(l,x='')=>`<div class="evcs" ${x}>${l}</div>`;
