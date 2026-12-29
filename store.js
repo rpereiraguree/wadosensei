@@ -1,5 +1,5 @@
 // Camada de dados: Firebase (Auth + Firestore com cache offline) ou modo demo (localStorage).
-export const COLS=['athletes','sessions','payments','receitas','fees','events','ledger','awards','tests','tasks'];
+export const COLS=['athletes','sessions','payments','receitas','fees','events','ledger','awards','tests','tasks','fotos'];
 export const DB={meta:null,metaLoaded:false,clubs:{},clubsLoaded:false,user:null,mode:'firebase',pending:0,error:''};
 const emptyClub=()=>Object.fromEntries([['doc',null],...COLS.map(c=>[c,{}])]);
 const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='virtual'?undefined:v));
