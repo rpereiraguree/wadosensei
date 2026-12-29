@@ -143,17 +143,17 @@ function vClubes(cs){const era=UI.club;const h=cs.sort((a,b)=>a.doc.nome.localeC
 // dias da roleta: três semanas para trás, dois meses para a frente
 // no computador recua até ao início da época
 function dias(){const t=today(),tr=L.addDays(t,-21),ini=PC()&&CD().epocas?.[K()]?.inicio,a=ini&&ini<tr?ini:tr,b=L.addDays(t,60),o={};
-  for(const s of L.sessionsBetween(CD(),CL().sessions,a,b))if(s.estado==='feriado'){if(PC()){const p=(CD().cfg?.pausas||[]).find(p=>p.desde&&s.data>=p.desde&&s.data<=(p.ate||p.desde)),de=p?p.desde:s.data,q=de+'~';o[q]=o[q]||{data:de,k:q,ss:[],ev:[],pausa:p?p.motivo||'Pausa':s.motivo||'Feriado',cfg:!!p,ate:p?p.ate||p.desde:s.data}}}else (o[s.data]||(o[s.data]={data:s.data,ss:[],ev:[]})).ss.push(s);
+  for(const s of L.sessionsBetween(CD(),CL().sessions,a,b))if(s.estado==='feriado'){const p=(CD().cfg?.pausas||[]).find(p=>p.desde&&s.data>=p.desde&&s.data<=(p.ate||p.desde)),de=p?p.desde:s.data,q=de+'~';o[q]=o[q]||{data:de,k:q,ss:[],ev:[],pausa:p?p.motivo||'Pausa':s.motivo||'Feriado',cfg:!!p,ate:p?p.ate||p.desde:s.data}}else (o[s.data]||(o[s.data]={data:s.data,ss:[],ev:[]})).ss.push(s);
   for(const e of Object.values(ctx().events))if(e.data>=a&&e.data<=b)(o[e.data]||(o[e.data]={data:e.data,ss:[],ev:[]})).ev.push(e);
   return Object.values(o).map(d=>({...d,k:d.k||d.data})).sort((x,y)=>x.k<y.k?-1:1)}
 let DIAS=[];
 // ponto de origem da roleta: hoje, se houver aula ou evento; senão, o dia da próxima aula
-const origem=()=>{const t=today(),j=DIAS.findIndex(d=>!d.pausa&&d.data===t);if(j>=0)return j;const i=DIAS.findIndex(d=>d.pausa?d.ate>=t:d.data>=t);return i<0?DIAS.length-1:i};
+const origem=()=>{const t=today(),j=DIAS.findIndex(d=>!d.pausa&&d.data===t);if(j>=0)return j;const i=DIAS.findIndex(d=>d.pausa?PC()&&d.ate>=t:d.data>=t);return i<0?DIAS.length-1:i};
 const idx=()=>{let i=DIAS.findIndex(d=>d.k===UI.dia);if(i<0&&UI.dia)i=DIAS.findIndex(d=>d.data>=UI.dia);return i<0?origem():i};
 const agoraH=()=>{const d=new Date();return L.pad(d.getHours())+':'+L.pad(d.getMinutes())};
 // a próxima aula: a primeira que ainda não acabou
 function proxima(){const t=today(),h=agoraH();for(const d of DIAS)if(d.data>=t)for(const s of d.ss)if(s.estado!=='cancelada'&&(d.data>t||(s.fim||s.ini||'')>=h))return s.id;return null}
-function legenda(d){if(!d)return'';if(d.pausa)return emPausa(d)?`${d.pausa}, sem aulas até ${dMes(d.ate)}`:`Sem aulas, ${entreD(d)}`;const r=d.ss.find(s=>s.tipo==='reposicao');if(r){const o=(r.repoe||[]).map(id=>CL().sessions[id]?.data||id.split('_')[0]).sort()[0];return 'Reposição'+(o?' de '+dMes(o):'')}
+function legenda(d){if(!d)return'';if(d.pausa)return !PC()?'Sem aulas':emPausa(d)?`${d.pausa}, sem aulas até ${dMes(d.ate)}`:`Sem aulas, ${entreD(d)}`;const r=d.ss.find(s=>s.tipo==='reposicao');if(r){const o=(r.repoe||[]).map(id=>CL().sessions[id]?.data||id.split('_')[0]).sort()[0];return 'Reposição'+(o?' de '+dMes(o):'')}
   if(d.ss.some(s=>s.tipo==='extra'))return'Aula extra';if(!d.ss.length)return'Evento';
   const sg=segunda(d.data),ds=[];for(let i=0;i<7;i++){const x=L.addDays(sg,i);if(L.slotsOn(CD(),x).length)ds.push(x)}const n=ds.indexOf(d.data)+1;return `Semana ${semanaDe(d.data)}${n?', Dia '+n:''}`}
 function vAula(s,larga,claro){const t=turma(s.turma),fut=s.data>today();const f=s.fim?'até '+esc(s.fim):'';
@@ -176,7 +176,7 @@ function vInicio(){const cd=CD(),k=K();DIAS=dias();const px=proxima(),al=alertas
   ${bd?`<button class="cx aniv" data-a="anivAtual"><b>Aniversário</b><span class="d"><span class="num">${+bd.d.slice(8)}</span>${L.mShort(bd.d).toLowerCase()}</span><span class="n">${esc(nameOf(bd.a).split(' ')[0])}, faz ${bd.age}</span></button>`:''}</div>`}
   ${menu('inicio')}</div>`}
 const emPausa=d=>d.pausa&&d.data<=today()&&d.ate>=today(),entreD=d=>d.ate===d.data?dMes(d.data):`${dMes(d.data)} a ${dMes(d.ate)}`;
-function vPausa(d){return `<div class="dia"><div class="aula pausa"><div class="l1"><b>${d.cfg?'Pausa':'Feriado'}</b></div><strong>${esc(d.pausa)}</strong><p>${entreD(d)}</p><p>Sem aulas</p>${d.cfg?'<button class="ir" data-a="inPausas">Editar</button>':''}</div></div>`}
+function vPausa(d){return `<div class="dia"><div class="aula larga pausa"><div class="l1"><b>${d.cfg?'Pausa':'Feriado'}</b></div><strong>${esc(d.pausa)}</strong><p>${entreD(d)}</p><p>Sem aulas</p>${d.cfg?'<button class="ir" data-a="inPausas">Editar</button>':''}</div></div>`}
 // põe a roleta no dia escolhido, sem redesenhar o ecrã
 function poe(anima){const f=$('#fila'),t=$('#titulo');if(!t)return;if(!f){t.textContent=dLongo(today());return}const i=idx(),d=DIAS[i];
   if(!anima)f.classList.add('mexe');f.style.transform=PC()?`translateX(${-f.children[i].offsetLeft}px)`:`translateX(calc(${-i} * (100% + 10px)))`;if(!anima){f.offsetWidth;f.classList.remove('mexe')}
