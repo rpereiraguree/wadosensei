@@ -1,5 +1,5 @@
 // Funciona sem rede, na versão nova e na anterior (atual.html).
-const CACHE='wadonova-v26';
+const CACHE='wadonova-v27';
 const SHELL=['./','index.html','nova.css','nova.js','logic.js','store.js','xlsx.js','atual.html','pele.css','app.js','seed.js','foto.jpg','foto-flex.jpg','archivo.woff2','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE&&/^wado(nova|sensei)-/.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

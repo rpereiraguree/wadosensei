@@ -54,7 +54,18 @@ const nomeClube=d=>/^cart\b/i.test(d.nome)?'CART Wado Karaté':/^flex ?gym$/i.te
 const temFoto=d=>/^cart\b/i.test(d.nome)?'foto.jpg':/^flex ?gym/i.test(d.nome)?'foto-flex.jpg':'';
 const clsFoto=d=>temFoto(d)==='foto-flex.jpg'?' flex':'';
 // fotografia escolhida pelo treinador (guardada na conta dele) ou a que vem com a app
-const fotoDe=d=>{const c=DB.clubs[d.id]?.fotos?.capa,o=temFoto(d);if(c&&(c.src||o))return{...c,src:c.src||o,pro:true};return o?{src:o}:null};
+const fotoDe=d=>{const c=DB.clubs[d.id]?.fotos?.capa,o=temFoto(d);if(c&&(c.src||o))return comLuz({...c,src:c.src||o,pro:true});return o?{src:o}:null};
+// luz da fotografia nas zonas onde há texto: escolhe preto ou branco e quanto é preciso clarear ou escurecer
+const LUZ={};
+async function luzFoto(f){const im=new Image();im.src=f.src;await im.decode();const z=f.z||1,ox=f.x/100,oy=f.y/100;
+  const zona=(W,H,x,y,w,h)=>{const e=Math.max(W/im.naturalWidth,H/im.naturalHeight),iw=im.naturalWidth*e,ih=im.naturalHeight*e,c=document.createElement('canvas');c.width=60;c.height=Math.max(8,Math.round(60*h/w));const g=c.getContext('2d',{willReadFrequently:true}),k=60/w;
+    g.setTransform(k*z,0,0,k*z,k*(ox*W*(1-z)-x),k*(oy*H*(1-z)-y));g.drawImage(im,(W-iw)*ox,(H-ih)*oy,iw,ih);const d=g.getImageData(0,0,c.width,c.height).data,l=[];for(let i=0;i<d.length;i+=4)l.push(.2126*d[i]+.7152*d[i+1]+.0722*d[i+2]);l.sort((a,b)=>a-b);return p=>l[Math.min(l.length-1,Math.floor(l.length*p))]};
+  const esc=(v,q)=>Math.max(0,Math.min(.9,(v-q)/(v-10||1))),cla=v=>v>=172?0:Math.min(.92,(172-v)/(236-v)),a2=v=>Math.round(v*100)/100;
+  const t=zona(360,557,10,14,340,58),b1=zona(360,557,10,295,340,40),b0=zona(360,430,10,168,340,40),c=zona(360,350,0,150,360,190);
+  const p=cla(t(.05)),b=esc(t(.95),104);return{ink:b<p?'b':'p',vp:a2(p),vb:a2(b),vm:a2(Math.max(.4,esc(Math.max(b1(.95),b0(.95)),92))),vc:a2(Math.max(.25,esc(c(.95),104)))}}
+const chLuz=f=>[f.src.length,f.src.slice(-24),f.x,f.y,f.z].join('|');
+function comLuz(f){if(f.vm!=null)return f;const k=chLuz(f);if(LUZ[k])return{...f,...LUZ[k],ink:f.ink||LUZ[k].ink};if(!(k in LUZ)){LUZ[k]=null;luzFoto(f).then(v=>{LUZ[k]=v;if(!UI.folha)render()}).catch(()=>{})}return f}
+const vars=f=>f?.vm==null?'':`--vt:${f.ink==='b'?f.vb:f.vp};--vm:${f.vm};--vc:${f.vc}`;
 const estF=f=>`object-position:${f.x}% ${f.y}%;transform:scale(${f.z||1});transform-origin:${f.x}% ${f.y}%`;
 const imgFoto=(d,cl)=>{const f=fotoDe(d);return !f?'':f.pro?`<img class="${cl} propria" src="${f.src}" alt="" style="${estF(f)}">`:`<img class="${cl}${clsFoto(d)}" src="${f.src}" alt="">`};
 const ic=(p,t=20,w=2,x='')=>`<svg aria-hidden="true" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}>${p}</svg>`;
@@ -122,7 +133,7 @@ function vaiPara(t){if(t===UI.tab)return;if(t==='inicio'&&history.state?.t){UI.i
 
 function vClubes(cs){const era=UI.club;const h=cs.sort((a,b)=>a.doc.nome.localeCompare(b.doc.nome,'pt')).map(c=>{UI.club=c.doc.id;_ctx=null;const d=c.doc,t=today();
     const p=L.sessionsBetween(d,c.sessions,t,L.addDays(t,30)).find(s=>s.estado!=='feriado'&&s.estado!=='cancelada'),n=alertas().length,nm=nomeClube(d);
-    return `<button class="clube${clsFoto(d)}" data-a="clube" data-id="${esc(d.id)}">${fotoDe(d)?imgFoto(d,'')+'<span class="veu"></span>':''}${n?`<span class="bola">${n}<span class="so"> alertas</span></span>`:''}<span class="pe"><span class="nome">${nm.startsWith('CART ')?'CART<br>'+esc(nm.slice(5)):esc(nm)}</span>${p?`<span class="prox">Próxima aula, ${quando(p.data)}<b>${esc(p.ini)}</b></span>`:''}</span></button>`}).join('');
+    return `<button class="clube${clsFoto(d)}${fotoDe(d)?.vm!=null?' luz':''}" style="${vars(fotoDe(d))}" data-a="clube" data-id="${esc(d.id)}">${fotoDe(d)?imgFoto(d,'')+'<span class="veu"></span>':''}${n?`<span class="bola">${n}<span class="so"> alertas</span></span>`:''}<span class="pe"><span class="nome">${nm.startsWith('CART ')?'CART<br>'+esc(nm.slice(5)):esc(nm)}</span>${p?`<span class="prox">Próxima aula, ${quando(p.data)}<b>${esc(p.ini)}</b></span>`:''}</span></button>`}).join('');
   UI.club=era;_ctx=null;return `<h1 class="so">Escolher clube</h1><div class="clubes">${h}</div>`}
 
 // dias da roleta: três semanas para trás, dois meses para a frente
@@ -150,7 +161,7 @@ function vInicio(){const cd=CD(),k=K();DIAS=dias();const px=proxima(),al=alertas
   const {todo}=tarefas();
   const bd=k?L.upcomingBirthdays(athsIn(k,'',curMonth(k)),agora,366)[0]:null;
   const sinc=!navigator.onLine?', sem rede':DB.pending?', a gravar':'';
-  return `<div class="inicio${fotoDe(cd)?(fotoDe(cd).pro?'':clsFoto(cd))+(fotoDe(cd).ink==='b'?' tinta':''):' semfoto'}"><div class="fundo">${imgFoto(cd,'')}<i></i></div>
+  return `<div class="inicio${fotoDe(cd)?(fotoDe(cd).pro?'':clsFoto(cd))+(fotoDe(cd).ink==='b'?' tinta':'')+(fotoDe(cd).vm!=null?' luz':''):' semfoto'}" style="${vars(fotoDe(cd))}"><div class="fundo">${imgFoto(cd,'')}<i></i></div>
   <header class="topo"><button class="volta" data-a="clubes" aria-label="Voltar à escolha do clube">${ic('<path d="M15 5l-7 7 7 7"/>',22,2.2)}</button><div class="cresce"><h1 class="t22" id="titulo"></h1><p class="cl">${esc(nomeClube(cd))}<span>${k?L.seasonLabel(k):''}${sinc}</span></p></div>
   <button class="sino" data-a="alertas" aria-label="${al?al+' alerta'+(al>1?'s':''):'Sem alertas'}">${ic(I.sino,24)}${al?`<b>${al}</b>`:''}</button></header>
   <div class="barra"><button class="origem" id="origem" data-a="origem" hidden></button><div id="legenda" aria-live="polite"></div><button data-a="aulasAtual">${ic(I.mais,14)}Adicionar</button><button data-a="mesAtual">Aulas do mês${ic(I.dir,14)}</button></div>
@@ -869,15 +880,16 @@ function renGrau(a,b){for(const cid in DB.clubs){const c=DB.clubs[cid];for(const
 MUDA.grNome=t=>{const v=t.value.trim(),i=UI.G.ab,G=META().graus,a=G[i];if(!v||v===a){t.value=a;return}if(G.includes(v)){aviso('Já existe uma graduação com esse nome');t.value=a;return}renGrau(a,v);gravaG(l=>{l[i]=v},[[a,v]])};
 
 /* fotografia */
-function abreFoto(){const f=fotoDe(CD());UI.FT={src:f?.src||'',novo:false,x:f?.x??69,y:f?.y??30,z:f?.z||1,ink:f?.ink||'p',pro:!!DB.clubs[UI.club].fotos?.capa};sub(vFoto)}
-function vFoto(){const S=UI.FT,cd=CD();folhaV('Fotografia',esc(nomeClube(cd)),`<div class="forma"><div class="quadro${S.ink==='b'?' claro':''}" id="quadro">${S.src?`<img src="${S.src}" alt="" draggable="false" style="${estF(S)}"><i></i><div class="qt"><b>${dLongo(today())}</b><span>${esc(nomeClube(cd))}</span></div><small>Arrasta para enquadrar</small>`:'<p>Ainda sem fotografia</p>'}</div>
-    ${S.src?`<label class="sipc"><span>Aproximar</span><b></b><input type="range" id="fzoom" min="1" max="3" step="0.05" value="${S.z}" style="--p:${(S.z-1)*50}%"></label><div><p class="rot">Texto por cima da fotografia</p><div class="pils">${[['p','Preto'],['b','Branco']].map(([v,l])=>`<button class="pil${S.ink===v?' on':''}" aria-pressed="${S.ink===v}" data-a="ftCor" data-t="${v}">${l}</button>`).join('')}</div></div>`:''}
+function abreFoto(){const f=fotoDe(CD());UI.FT={src:f?.src||'',novo:false,x:f?.x??69,y:f?.y??30,z:f?.z||1,ink:f?.ink||'p',auto:f?.pro?!!f.auto:false,pro:!!DB.clubs[UI.club].fotos?.capa};if(UI.FT.src)medeF();sub(vFoto)}
+async function medeF(){const S=UI.FT,n=S.med=(S.med||0)+1;try{const v=await luzFoto(S);if(S!==UI.FT||n!==S.med)return;const {ink,...r}=v;Object.assign(S,r);if(S.auto)S.ink=ink;const q=$('#quadro');if(q){q.style.cssText=vars(S);q.className='quadro luz'+(S.ink==='b'?' claro':'')}}catch(e){}}
+function vFoto(){const S=UI.FT,cd=CD();folhaV('Fotografia',esc(nomeClube(cd)),`<div class="forma"><div class="quadro${S.vm!=null?' luz':''}${S.ink==='b'?' claro':''}" id="quadro" style="${vars(S)}">${S.src?`<img src="${S.src}" alt="" draggable="false" style="${estF(S)}"><i></i><div class="qt"><b>${dLongo(today())}</b><span>${esc(nomeClube(cd))}</span></div><small>Arrasta para enquadrar</small>`:'<p>Ainda sem fotografia</p>'}</div>
+    ${S.src?`<label class="sipc"><span>Aproximar</span><b></b><input type="range" id="fzoom" min="1" max="3" step="0.05" value="${S.z}" style="--p:${(S.z-1)*50}%"></label><div><p class="rot">Texto por cima da fotografia</p><div class="pils">${[['a','Automático'],['p','Preto'],['b','Branco']].map(([v,l])=>`<button class="pil${(S.auto?'a':S.ink)===v?' on':''}" aria-pressed="${(S.auto?'a':S.ink)===v}" data-a="ftCor" data-t="${v}">${l}</button>`).join('')}</div></div>`:''}
     <label class="cheio cinza imp fesc">Escolher ${S.src?'outra ':''}fotografia<input type="file" id="ffoto" accept="image/*"></label>${S.pro?`<button class="limpar" data-a="ftTira">${temFoto(cd)?'Voltar à fotografia original':'Tirar a fotografia'}</button>`:''}<p class="nota2 tseg">Fica guardada na tua conta, só tu a vês. Aparece a preto e branco, como o resto da app.</p></div>`,S.src?rodape('ftG','Usar esta fotografia'):'')}
 async function leFoto(f){const b=await createImageBitmap(f,{imageOrientation:'from-image'}),r=Math.min(1,1500/Math.max(b.width,b.height)),c=document.createElement('canvas');let w=Math.round(b.width*r),h=Math.round(b.height*r),q=.82,u;for(;;){c.width=w;c.height=h;c.getContext('2d').drawImage(b,0,0,w,h);u=c.toDataURL('image/jpeg',q);if(u.length<620000)return u;if(q>.55)q-=.09;else{w=Math.round(w*.8);h=Math.round(h*.8)}}}
-document.addEventListener('change',async e=>{if(e.target.id==='ffoto'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const u=await leFoto(f);Object.assign(UI.FT,{src:u,novo:true,x:50,y:50,z:1});vFoto()}catch(x){aviso('Não consegui abrir esta imagem')}}});
-document.addEventListener('input',e=>{if(e.target.id!=='fzoom')return;const S=UI.FT;S.z=+e.target.value;e.target.style.setProperty('--p',(S.z-1)*50+'%');$('#quadro img').style.cssText=estF(S)});
+document.addEventListener('change',async e=>{if(e.target.id==='ffoto'){const f=e.target.files[0];e.target.value='';if(!f)return;try{const u=await leFoto(f);Object.assign(UI.FT,{src:u,novo:true,x:50,y:50,z:1,auto:true});await medeF();vFoto()}catch(x){aviso('Não consegui abrir esta imagem')}}});
+document.addEventListener('input',e=>{if(e.target.id!=='fzoom')return;const S=UI.FT;S.z=+e.target.value;e.target.style.setProperty('--p',(S.z-1)*50+'%');$('#quadro img').style.cssText=estF(S);medeF()});
 {let d=null;const lim=v=>Math.max(0,Math.min(100,v));document.addEventListener('pointerdown',e=>{const q=e.target.closest?.('#quadro');if(!q||!UI.FT.src)return;const S=UI.FT;d={x:e.clientX,y:e.clientY,a:S.x,b:S.y};try{q.setPointerCapture(e.pointerId)}catch(_){}});
-document.addEventListener('pointermove',e=>{if(!d)return;const S=UI.FT;S.x=lim(d.a-(e.clientX-d.x)/(3*S.z));S.y=lim(d.b-(e.clientY-d.y)/(3*S.z));const i=$('#quadro img');if(i)i.style.cssText=estF(S)});for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{d=null})}
+document.addEventListener('pointermove',e=>{if(!d)return;const S=UI.FT;S.x=lim(d.a-(e.clientX-d.x)/(3*S.z));S.y=lim(d.b-(e.clientY-d.y)/(3*S.z));const i=$('#quadro img');if(i)i.style.cssText=estF(S)});for(const t of ['pointerup','pointercancel'])document.addEventListener(t,()=>{if(d)medeF();d=null})}
 
 Object.assign(A,{
   clubeCfg:()=>abreClube(),clMod:d=>{UI.F.modelo=d.t;vClube()},clMes:d=>{const e=UI.F.eps[K()],l=e.meses||[];e.meses=l.includes(d.t)?l.filter(x=>x!==d.t):[...l,d.t].sort();vClube()},clEp:d=>{if(d.t===epAuto())delete UI.season[UI.club];else UI.season[UI.club]=d.t;pref('season',UI.season);_ctx=null;UI.dia=null;vClube()},
@@ -890,7 +902,7 @@ Object.assign(A,{
   graus:()=>{UI.G={ab:-1,was:null};sub(vGraus)},grAb:d=>{UI.G.ab=UI.G.ab===+d.t?-1:+d.t;vGraus()},grFecha:()=>{UI.G.ab=-1;vGraus()},
   grMove:d=>{const i=UI.G.ab,j=i+ +d.n;UI.G.ab=j;gravaG(l=>{[l[i],l[j]]=[l[j],l[i]]})},grTira:()=>{const i=UI.G.ab,g=META().graus[i],n=nGrau(g);if(!confirm(n?`${n===1?'1 atleta tem':n+' atletas têm'} esta graduação e ficam com ela na ficha. Remover ${g} da lista?`:`Remover ${g}?`))return;UI.G.ab=-1;gravaG(l=>{l.splice(i,1)})},
   grMais:()=>{const G=META().graus||[];let n='Nova graduação',i=2;while(G.includes(n))n='Nova graduação '+i++;UI.G.ab=G.length;gravaG(l=>{l.push(n)});const e=$('[data-c="grNome"]');e?.focus();e?.select()},grDesfaz:()=>{const w=UI.G.was;for(const[a,b]of w.ren)renGrau(b,a);const m=copy(META());m.graus=w.g;api().putMeta(m);UI.G={ab:UI.G.ab<w.g.length?UI.G.ab:-1,was:null};_ctx=null;vGraus()},
-  foto:()=>abreFoto(),ftCor:d=>{UI.FT.ink=d.t;vFoto()},ftG:()=>{const S=UI.FT;put('fotos','capa',{id:'capa',src:S.src.startsWith('data:')?S.src:'',x:Math.round(S.x),y:Math.round(S.y),z:S.z,ink:S.ink});fecha1('Fotografia guardada')},ftTira:()=>{if(!confirm(temFoto(CD())?'Voltar à fotografia original?':'Tirar a fotografia deste clube?'))return;del('fotos','capa');fecha1('Fotografia retirada')}
+  foto:()=>abreFoto(),ftCor:async d=>{const S=UI.FT;S.auto=d.t==='a';if(S.auto)await medeF();else S.ink=d.t;vFoto()},ftG:async()=>{const S=UI.FT;S.x=Math.round(S.x);S.y=Math.round(S.y);await medeF();put('fotos','capa',{id:'capa',src:S.src.startsWith('data:')?S.src:'',x:S.x,y:S.y,z:S.z,ink:S.ink,auto:!!S.auto,...(S.vm!=null?{vp:S.vp,vb:S.vb,vm:S.vm,vc:S.vc}:{})});fecha1('Fotografia guardada')},ftTira:()=>{if(!confirm(temFoto(CD())?'Voltar à fotografia original?':'Tirar a fotografia deste clube?'))return;del('fotos','capa');fecha1('Fotografia retirada')}
 });
 
 
