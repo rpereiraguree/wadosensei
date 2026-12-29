@@ -151,7 +151,7 @@ function vInicio(){const cd=CD(),k=K();DIAS=dias();const px=proxima(),al=alertas
   const bd=k?L.upcomingBirthdays(athsIn(k,'',curMonth(k)),agora,366)[0]:null;
   const sinc=!navigator.onLine?', sem rede':DB.pending?', a gravar':'';
   return `<div class="inicio${fotoDe(cd)?(fotoDe(cd).pro?'':clsFoto(cd))+(fotoDe(cd).ink==='b'?' tinta':''):' semfoto'}"><div class="fundo">${imgFoto(cd,'')}<i></i></div>
-  <header class="topo"><button class="volta" data-a="clubes" aria-label="Voltar à escolha do clube"><svg width="12" height="40" viewBox="0 0 12 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 2L2.8 20l6.4 18"/></svg></button><div class="cresce"><h1 class="t22" id="titulo"></h1><p class="cl">${esc(nomeClube(cd))}<span>${k?L.seasonLabel(k):''}${sinc}</span></p></div>
+  <header class="topo"><button class="volta" data-a="clubes" aria-label="Voltar à escolha do clube">${ic('<path d="M15 5l-7 7 7 7"/>',22,2.2)}</button><div class="cresce"><h1 class="t22" id="titulo"></h1><p class="cl">${esc(nomeClube(cd))}<span>${k?L.seasonLabel(k):''}${sinc}</span></p></div>
   <button class="sino" data-a="alertas" aria-label="${al?al+' alerta'+(al>1?'s':''):'Sem alertas'}">${ic(I.sino,24)}${al?`<b>${al}</b>`:''}</button></header>
   <div class="barra"><button class="origem" id="origem" data-a="origem" hidden></button><div id="legenda" aria-live="polite"></div><button data-a="aulasAtual">${ic(I.mais,14)}Adicionar</button><button data-a="mesAtual">Aulas do mês${ic(I.dir,14)}</button></div>
   ${DB.error?`<div class="erro" role="alert">${esc(DB.error)}</div>`:''}

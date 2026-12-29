@@ -46,7 +46,7 @@ svg{flex:none}
 .semfoto .fundo i{display:none}
 .topo{position:relative;display:flex;justify-content:space-between;align-items:flex-start;padding:calc(20px + env(safe-area-inset-top)) 20px 0;color:#0A0A0A}
 .semfoto .topo{color:#fff}
-.topo{gap:4px}.volta{flex:none;width:40px;height:52px;margin:-3px 0 -6px -14px;display:flex;align-items:center;justify-content:center;color:inherit}
+.topo{gap:4px}.volta{flex:none;width:40px;height:52px;margin:-13px 0 0 -14px;display:flex;align-items:center;justify-content:center;color:inherit}
 .topo .cl{margin:0;height:22px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}.topo .cl span{font-size:13px;font-weight:400;opacity:.85}
 .sino{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
 .sino b{position:absolute;top:1px;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#FF9C88;color:#0A0A0A;font-size:12px;line-height:20px;text-align:center}
