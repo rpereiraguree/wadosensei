@@ -285,3 +285,6 @@ i.falta{border:1.5px solid rgba(255,255,255,.35);color:#DADADD}i.cobrado{backgro
 .resl .lin{min-height:66px;padding:8px 0}.resl{margin-top:14px}.avx{padding:12px 16px;border-radius:18px;background:rgba(255,160,140,.16);color:#FFC9BC;font-size:13px;line-height:18px}
 .in2 .cresce{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dia:has(.aula:not(.evento)) .evento{height:auto;min-height:0;gap:10px}
+
+.visor.amplo{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tpe.ult{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}.tpe.ult .txt{margin:0}
