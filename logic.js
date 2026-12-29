@@ -146,7 +146,7 @@ export function pointsTable(club,ctx,meta,k,t){const w=+club.cfg?.pesoJ||0.2;con
     const fac=x=>{if(!comp||typ[x.tipo]?.aula===false)return 1;const sp=slotsPerWeek(club,e.turma,x.data),fq=freqAt(e,x.data.slice(0,7));return fq>0&&fq<sp?sp/fq:1};
     if(comp){const sp=slotsPerWeek(club,e.turma,R.to),fq=freqAt(e,R.to.slice(0,7));if(fq>0&&fq<sp)mult=sp/fq}
     const prem=Math.round(Object.values(ctx.awards||{}).filter(x=>x.ath===a.id&&x.data>=R.from&&x.data<=R.to).reduce((s,x)=>s+(+x.pts||0)*fac(x),0)*10)/10;
-    const ev=Object.values(ctx.events||{}).filter(x=>x.data>=R.from&&x.data<=R.to&&x.atl?.[a.id]).reduce((s,x)=>s+(+x.pontos||0),0);
+    const ev=Object.values(ctx.events||{}).filter(x=>x.data>=R.from&&x.data<=R.to&&x.atl?.[a.id]&&x.atl[a.id].camp!=='maybe').reduce((s,x)=>s+(+x.pontos||0),0);
     o[a.id]={id:a.id,turma:e.turma,pct:stR[a.id]?.pct??null,assid:as,prem,mult,ev,tot:Math.round((as+prem+ev)*10)/10}}return o}
 
 /* ---------- Testes físicos ---------- */
