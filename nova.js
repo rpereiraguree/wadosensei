@@ -178,7 +178,7 @@ function vInicio(){const cd=CD(),k=K();DIAS=dias();const px=proxima(),al=alertas
 function poe(anima){const f=$('#fila'),t=$('#titulo');if(!t)return;if(!f){t.textContent=dLongo(today());return}const i=idx(),d=DIAS[i];
   if(!anima)f.classList.add('mexe');f.style.transform=`translateX(calc(${-i} * (100% + 10px)))`;if(!anima){f.offsetWidth;f.classList.remove('mexe')}
   t.textContent=d.data===today()?'Hoje, '+dMes(d.data):dLongo(d.data);$('#legenda').textContent=legenda(d);
-  [...f.children].forEach((x,n)=>{x.inert=n!==i});
+  [...f.children].forEach((x,n)=>{x.inert=PC()?n<i-1||n>i+Math.ceil(($('#roleta').clientWidth||0)/450):n!==i});
   const o=origem(),b=$('#origem'),h=DIAS[o].data===today();b.hidden=i===o;b.innerHTML=i<o?`${h?'Hoje':'Próxima aula'}${ic(I.dir,14)}`:`${ic('<path d="M15 5l-7 7 7 7"/>',14)}${h?'Hoje':'Próxima aula'}`}
 const vai=n=>{UI.dia=DIAS[Math.max(0,Math.min(DIAS.length-1,n))].data;poe(true)};
 
@@ -1114,10 +1114,10 @@ Object.assign(A,{
 
 /* arrastar a roleta com o dedo */
 let D=null,arrastou=false;
-document.addEventListener('pointerdown',e=>{arrastou=false;const r=e.target.closest?.('#roleta');if(r&&e.isPrimary)D={x:e.clientX,y:e.clientY,w:r.clientWidth+10,i:idx(),dx:0,on:false}});
+document.addEventListener('pointerdown',e=>{arrastou=false;const r=e.target.closest?.('#roleta');if(r&&e.isPrimary)D={x:e.clientX,y:e.clientY,w:$('#fila').clientWidth+10,i:idx(),dx:0,on:false}});
 document.addEventListener('pointermove',e=>{if(!D)return;let d=e.clientX-D.x;if(!D.on){if(Math.abs(d)<8||Math.abs(d)<Math.abs(e.clientY-D.y))return;D.on=true;arrastou=true;try{$('#roleta').setPointerCapture(e.pointerId)}catch(x){}}
   if((D.i===0&&d>0)||(D.i===DIAS.length-1&&d<0))d*=.3;D.dx=d;const f=$('#fila');if(f){f.classList.add('mexe');f.style.transform=`translateX(${d-D.i*D.w}px)`}});
-const larga=()=>{if(!D)return;const q=D;D=null;if(!q.on)return;$('#fila')?.classList.remove('mexe');vai(q.dx<-50?q.i+1:q.dx>50?q.i-1:q.i);setTimeout(()=>{arrastou=false;if(suja)onData()},60)};
+const larga=()=>{if(!D)return;const q=D;D=null;if(!q.on)return;$('#fila')?.classList.remove('mexe');const pa=PC()?Math.max(1,Math.round(Math.abs(q.dx)/q.w)):1;vai(q.dx<-50?q.i+pa:q.dx>50?q.i-pa:q.i);setTimeout(()=>{arrastou=false;if(suja)onData()},60)};
 document.addEventListener('pointerup',larga);document.addEventListener('pointercancel',larga);
 
 /* ---------- computador: só no browser, em ecrã largo e com rato; nunca na app instalada ---------- */
@@ -1179,6 +1179,7 @@ document.addEventListener('paste',e=>{const t=e.target;if(!t.classList?.contains
   const n=gravaCel(l),k=t.dataset.k,id=t.dataset.id;t.value=t.defaultValue;listaPC();if(UI.folha===vFicha)vFicha();focaCel(id,k);aviso(`${n} ${n===1?'campo preenchido':'campos preenchidos'}${mau+fora?`, ${mau+fora} por colar`:''}`)});
 
 /* páginas inteiras do computador */
+let RD=0,RT=0;document.addEventListener('wheel',e=>{if(!PC()||!e.target.closest?.('#roleta'))return;const d=e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX;if(!d||!e.shiftKey&&Math.abs(d)<Math.abs(e.deltaY))return;e.preventDefault();if(Date.now()-RT<260)return;RD+=d;if(Math.abs(RD)>60){vai(idx()+(RD>0?1:-1));RD=0;RT=Date.now()}},{passive:false});
 const barrasPC=(l,x='')=>`<div class="evcs" ${x}>${l}</div>`;
 function baixoPC(){const k=K(),cx=ctx(),t=today(),{todo}=tarefas(),al=alertas(),bd=k?L.upcomingBirthdays(athsIn(k,'',curMonth(k)),t,366).slice(0,4):[],ev=Object.values(cx.events).filter(e=>e.data>=t).sort((a,b)=>a.data<b.data?-1:1)[0];
   const n=ev?contaEv(ev).length:0,f=ev?L.round2(Object.values(ev.atl||{}).filter(x=>x.estado==='falta').reduce((s,x)=>s+(+(x.v??ev.valor)||0),0)):0;
