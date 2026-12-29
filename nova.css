@@ -343,3 +343,4 @@ i.falta{border:1.5px solid rgba(255,255,255,.35);color:#DADADD}i.cobrado{backgro
 /* valor especial, bateria, aniversários */
 .maoq.esq{padding:4px 0 0}.btl span{font-weight:600}.btu{overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}.btu .pils{flex-wrap:nowrap}.btu .pil{flex:none}.bt2{display:flex;justify-content:space-between;gap:8px;font-size:14px}.bt2 span{display:flex;align-items:center}.bt2 .passo{margin:0}.bt2 .passo button{width:40px}.passos{margin:0;padding-left:20px;font-size:14px;line-height:20px;color:#DADADD}.passos li{margin-bottom:8px}
 .bt2 .passo button{width:36px!important}
+#legenda{font-weight:600;color:#fff}
