@@ -141,7 +141,8 @@ function vClubes(cs){const era=UI.club;const h=cs.sort((a,b)=>a.doc.nome.localeC
   UI.club=era;_ctx=null;return `<h1 class="so">Escolher clube</h1><div class="clubes n${Math.min(cs.length,7)}">${h}</div>`}
 
 // dias da roleta: três semanas para trás, dois meses para a frente
-function dias(){const t=today(),a=L.addDays(t,-21),b=L.addDays(t,60),o={};
+// no computador recua até ao início da época
+function dias(){const t=today(),tr=L.addDays(t,-21),ini=PC()&&CD().epocas?.[K()]?.inicio,a=ini&&ini<tr?ini:tr,b=L.addDays(t,60),o={};
   for(const s of L.sessionsBetween(CD(),CL().sessions,a,b))if(s.estado!=='feriado')(o[s.data]||(o[s.data]={data:s.data,ss:[],ev:[]})).ss.push(s);
   for(const e of Object.values(ctx().events))if(e.data>=a&&e.data<=b)(o[e.data]||(o[e.data]={data:e.data,ss:[],ev:[]})).ev.push(e);
   return Object.values(o).sort((x,y)=>x.data<y.data?-1:1)}
