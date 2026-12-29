@@ -7,6 +7,7 @@ const FIREBASE={apiKey:"AIzaSyC6LSMa62K2QOfQNqyJaK4n9uU8_ZbcvUA",authDomain:"wad
 const DEMO=new URLSearchParams(location.search).has('demo');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PCQ=matchMedia('(min-width:1100px) and (hover:hover) and (pointer:fine)'),APPQ=matchMedia('(display-mode:standalone)'),PC=()=>PCQ.matches&&!APPQ.matches&&!navigator.standalone;
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
 const copy=o=>JSON.parse(JSON.stringify(o));
 const {today,nameOf,DOW,DOWL,eur}=L;
@@ -116,7 +117,8 @@ function sendMsg(a,txt){const l=L.msgLink(a?.tel,a?.canal,txt);if(l){window.open
   if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>aviso('Sem telemóvel na ficha: mensagem copiada'),()=>prompt('Copia a mensagem',txt));else prompt('Copia a mensagem',txt)}
 
 /* ---------- ecrãs ---------- */
-function render(){const v=$('#view');
+function render(){pinta();ladoPC()}
+function pinta(){const v=$('#view');
   if(!DB.authReady){v.innerHTML='<div class="espera">A carregar…</div>';return}
   if(!DB.user){fechar(true);v.innerHTML=`<div class="entrada"><img class="foto" src="foto.jpg" alt=""><div class="veu"></div><div class="pe"><h1>Wado<br>Sensei</h1>${UI.falhou?'<p class="falhou" role="alert">Não foi possível entrar. Verifica a ligação à internet e tenta outra vez.</p>':''}<button class="cheio" data-a="login">Entrar com Google</button></div></div>`;return}
   if(!DB.metaLoaded||!DB.clubsLoaded){v.innerHTML=`<div class="espera">A carregar os dados…${DB.error?'<br>'+esc(DB.error):''}</div>`;return}
@@ -189,8 +191,8 @@ const ordFim=()=>{const{todo}=tarefas();return todo.length?Math.max(...todo.map(
 
 /* ---------- folhas ---------- */
 let suja=false;
-function abrir(fn){const novo=!UI.folha;UI.folha=fn;const f=$('#folha');f.hidden=false;f.classList.toggle('sobe',novo);document.body.style.overflow='hidden';$('#view').inert=true;fn();if(novo){setTimeout(()=>f.classList.remove('sobe'),440);try{history.pushState({f:1},'')}catch(e){}f.querySelector('.fechar')?.focus({preventScroll:true})}}
-function fechar(calado){if(!UI.folha)return;if(UI.volta&&!calado){const f=UI.volta;UI.volta=UI.volta2||null;UI.volta2=null;UI.folha=f;$('#folha').innerHTML='';f();return}UI.volta=UI.volta2=null;CR.on=false;UI.folha=null;UI.sess=null;$('#folha').hidden=true;$('#folha').innerHTML='';document.body.style.overflow='';$('#view').inert=false;if(!calado)render()}
+function abrir(fn){const novo=!UI.folha;UI.folha=fn;const f=$('#folha');f.hidden=false;f.classList.toggle('sobe',novo);document.body.style.overflow='hidden';$('#view').inert=!PC();document.body.classList.add('comfolha');fn();ladoPC();if(novo){setTimeout(()=>f.classList.remove('sobe'),440);try{history.pushState({f:1},'')}catch(e){}f.querySelector('.fechar')?.focus({preventScroll:true})}}
+function fechar(calado){if(!UI.folha)return;if(UI.volta&&!calado){const f=UI.volta;UI.volta=UI.volta2||null;UI.volta2=null;UI.folha=f;$('#folha').innerHTML='';f();return}UI.volta=UI.volta2=null;CR.on=false;UI.folha=null;UI.sess=null;document.body.classList.remove('comfolha');$('#folha').hidden=true;$('#folha').innerHTML='';document.body.style.overflow='';$('#view').inert=false;if(!calado)render()}
 const folha=(topo,meio,pe='')=>{const f=$('#folha'),sc=f.querySelector('.lista')?.scrollTop||0;f.innerHTML=`${fotoFundo()}<div class="corpo"><div class="ftopo">${topo}</div><div class="lista">${meio}</div>${pe}</div>`;f.querySelector('.lista').scrollTop=sc};
 const ftit=(t,s)=>`<div class="ftit"><div><h1 class="t22">${t}</h1>${s?`<p>${s}</p>`:''}</div><button class="fechar" data-a="fechar" aria-label="Fechar">${ic(I.x,22)}</button></div>`;
 function vAlertas(){const a=alertas();folha(ftit('Alertas'),a.length?a.map(x=>`<button class="al" data-a="alerta" data-t="${x.ir}" data-f="${x.f||''}"><div><b>${esc(x.b)}</b><span>${esc(x.s)}</span></div>${ic(I.dir,16)}</button>`).join(''):'<p class="vazio">Tudo em dia.</p>')}
@@ -272,8 +274,8 @@ function dividas(){const cd=CD(),k=K(),cx=ctx(),t=today(),o={};const add=(id,x)=
   return o}
 const soma=l=>L.round2((l||[]).reduce((s,x)=>s+x.v,0));
 
-function vAtletas(){return pagina('atletas',ptit('Atletas',`<button class="txt" data-a="novoAtleta">${ic(I.mais,16)}Novo atleta</button>`)+`<label class="procura">${ic('<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l4.5 4.5"/>',18)}<input id="procura" type="search" aria-label="Procurar atleta" placeholder="Nome ou n.º FNKP" autocomplete="off" value="${esc(UI.q)}"></label><div class="filtros" id="filtros"></div>`,'<div id="lista"></div>')}
-function listaAtletas(){const k=K(),cd=CD(),cx=ctx(),m=curMonth(k),tm=today().slice(0,7),g=META().graus||[],dv=dividas(),q=liso(UI.q.trim()),f=UI.f;
+function vAtletas(){return PC()?vAtletasPC():pagina('atletas',ptit('Atletas',`<button class="txt" data-a="novoAtleta">${ic(I.mais,16)}Novo atleta</button>`)+`<label class="procura">${ic('<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l4.5 4.5"/>',18)}<input id="procura" type="search" aria-label="Procurar atleta" placeholder="Nome ou n.º FNKP" autocomplete="off" value="${esc(UI.q)}"></label><div class="filtros" id="filtros"></div>`,'<div id="lista"></div>')}
+function listaAtletas(){if(PC()){listaPC();return}const k=K(),cd=CD(),cx=ctx(),m=curMonth(k),tm=today().slice(0,7),g=META().graus||[],dv=dividas(),q=liso(UI.q.trim()),f=UI.f;
   const saiu=a=>{const e=L.enr(a,k);return e&&e.ate&&e.ate<tm?1:0};const passa={ins:a=>L.enr(a,k),deve:a=>L.enr(a,k)&&soma(dv[a.id]),fora:a=>!L.enr(a,k),todos:()=>true};
   const todos=Object.values(cx.athletes),nd=todos.filter(passa.deve).length;
   $('#filtros').innerHTML=[['ins','Inscritos'],['deve','Em falta'+(nd?' '+nd:'')],['fora','Não inscritos'],['todos','Todos']].map(([v,l])=>`<button class="pil${f===v?' on':''}" aria-pressed="${f===v}" data-a="filtro" data-t="${v}">${l}</button>`).join('');
@@ -429,7 +431,7 @@ Object.assign(A,{
 const MUDA={dado:t=>mudaDado(t.dataset.k,t.value),insc:t=>mudaInsc(t.dataset.k,t.value),
   valorPago:t=>{const n=parseFloat(t.value.replace(',','.'));if(isNaN(n)||n<0)return;const pm=copy(ctx().payments[t.dataset.k]||{});if(pm[UI.pag.id]){pm[UI.pag.id].v=n;put('payments',t.dataset.k,pm)}},
   tsData:t=>mexeT(s=>{if(t.dataset.k==='data'&&!t.value)return;s[t.dataset.k]=t.value;if(s.ate&&s.ate<s.data)s.ate=s.data;if(s.ate===s.data||!s.ate)delete s.ate})};
-document.addEventListener('change',e=>{const f=MUDA[e.target.dataset?.c];if(!f)return;f(e.target);if(e.target.tagName==='SELECT')e.target.blur()});
+document.addEventListener('change',e=>{const f=MUDA[e.target.dataset?.c];if(!f)return;f(e.target);if(e.target.tagName==='SELECT'&&!e.target.classList.contains('ce'))e.target.blur()});
 document.addEventListener('input',e=>{if(e.target.id==='procura'){UI.q=e.target.value;listaAtletas()}});
 
 /* =============== AULAS: ALTERAR, ADICIONAR, MÊS =============== */
@@ -1114,11 +1116,64 @@ document.addEventListener('pointermove',e=>{if(!D)return;let d=e.clientX-D.x;if(
 const larga=()=>{if(!D)return;const q=D;D=null;if(!q.on)return;$('#fila')?.classList.remove('mexe');vai(q.dx<-50?q.i+1:q.dx>50?q.i-1:q.i);setTimeout(()=>{arrastou=false;if(suja)onData()},60)};
 document.addEventListener('pointerup',larga);document.addEventListener('pointercancel',larga);
 
+/* ---------- computador: só no browser, em ecrã largo e com rato; nunca na app instalada ---------- */
+const PCM=[['inicio','Início','<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'],['atletas','Atletas','<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M17.500 14.500c2.200.8 3.500 2.700 3.500 5.500"/>'],['eventos','Eventos','<path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/>'],['testes','Testes','<circle cx="12" cy="13" r="7.500"/><path d="M12 9v4l2.500 2M9.500 2.500h5"/>'],['contas','Contas','<path d="M4 7h16v12H4zM4 11h16M15 15h2"/>'],['horarios','Horários','<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 7v5l3 2"/>'],['mais','Mais','<path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/>']];
+function ladoPC(){const on=!!(PC()&&DB.user&&UI.club&&CL()?.doc&&!$('#atual')),b=document.body;b.classList.toggle('pc',on);let l=$('#lado');if(!on){l?.remove();return}
+  if(!l){l=document.createElement('nav');l.id='lado';l.setAttribute('aria-label','Menu');b.prepend(l)}
+  const cur=UI.tab==='mais'&&UI.folha&&UI.lat?UI.lat:UI.tab,al=alertas().length,k=K(),nm=nomeClube(CD());
+  const h=`<button class="lclube" data-a="ladoClubes" aria-label="Mudar de clube"><span>${nm.startsWith('CART ')?'CART<br>'+esc(nm.slice(5)):esc(nm)}<small>${k?'Época '+L.seasonLabel(k):''}</small></span>${ic(I.baixo,18)}</button>${PCM.map(([t,n,p])=>`<button class="lnav${cur===t?' on':''}" ${cur===t?'aria-current="page"':''} data-a="lado" data-t="${t}">${ic(p,20,1.8)}${n}</button>`).join('')}<button class="lnav lal" data-a="alertas">${ic(I.sino,20,1.8)}Alertas${al?`<b>${al}</b>`:''}</button>`;
+  if(l.dataset.h!==h){l.innerHTML=h;l.dataset.h=h}}
+Object.assign(A,{ladoClubes:()=>{fechar(true);A.clubes()},lado:d=>{const t=d.t;fechar(true);if(['inicio','atletas','testes','mais'].includes(t)){UI.lat=null;if(UI.tab===t)render();else vaiPara(t);return}UI.lat=t;if(UI.tab!=='mais')vaiPara('mais');A[t]({});ladoPC()}});
+for(const q of [PCQ,APPQ])q.addEventListener?.('change',()=>{if(DB.authReady)render()});
+
+const CPC=[['grau','Graduação'],['nasc','Nascimento'],['fnkp','N.º FNKP'],['awikp','N.º AWIKP'],['tel','Telemóvel']],OBR=['nasc','fnkp','awikp','tel'];
+const dPt=d=>/^\d{4}-\d\d-\d\d$/.test(d||'')?d.split('-').reverse().join('/'):d||'';
+function lePt(v){v=v.trim();if(!v)return '';let m=/^(\d{4})-(\d\d?)-(\d\d?)$/.exec(v),d;if(m)d=[m[3],m[2],m[1]];else{m=/^(\d\d?)[\/.\- ](\d\d?)[\/.\- ](\d{4}|\d\d)$/.exec(v)||/^(\d\d)(\d\d)(\d{4})$/.exec(v);if(!m)return null;d=m.slice(1)}
+  let y=+d[2];if(d[2].length===2)y+=y+2000>+today().slice(0,4)?1900:2000;const s=`${y}-${String(d[1]).padStart(2,'0')}-${String(d[0]).padStart(2,'0')}`,t=new Date(s+'T12:00:00Z');return isNaN(t)||t.toISOString().slice(0,10)!==s||s>today()||y<1920?null:s}
+const leGrau=v=>{const n=x=>liso(x).replace(/[\s\-–]*\/[\s]*|\s*[-–]\s*/g,'/').replace(/[ºª.]/g,'').trim();return v.trim()?(META().graus||[]).find(g=>n(g)===n(v))??null:''};
+const leCel=(k,v)=>k==='nasc'?lePt(v):k==='grau'?leGrau(v):v.trim();
+const faltaF=a=>OBR.filter(k=>!a[k]).length;
+function vAtletasPC(){return `<div class="pag larga">${fotoFundo()}<div class="corpo"><div class="ptopo"><div class="ftit"><div><h1 class="t22">Atletas</h1><p id="pcres"></p></div><button class="bpc" data-a="listaPC">Colar lista</button><button class="bpc cl" data-a="novoAtleta">${ic(I.mais,18,2.2)}Novo atleta</button></div>
+  <div class="pcfil"><label class="procura">${ic('<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M16 16l4.5 4.5"/>',18)}<input id="procura" type="search" aria-label="Procurar atleta" placeholder="Nome ou n.º FNKP" autocomplete="off" value="${esc(UI.q)}"></label><div class="filtros" id="filtros"></div></div></div><div class="lista rola"><div id="lista"></div></div><div class="pcpe"><span><kbd>Tab</kbd> campo seguinte</span><span><kbd>Enter</kbd> atleta de baixo</span><span><kbd>Ctrl Z</kbd> desfazer</span><em id="pcest"></em></div></div></div>`}
+const estPC=()=>{const e=$('#pcest');if(e)e.textContent=!navigator.onLine?'Sem internet, envia-se depois':DB.pending?'A gravar':'Guardado'};
+function resPC(){const k=K(),l=Object.values(ctx().athletes).filter(a=>L.enr(a,k)),n=l.reduce((s,a)=>s+faltaF(a),0),e=$('#pcres');if(e)e.textContent=`${l.length} ${l.length===1?'inscrito':'inscritos'}, ${n?n+(n===1?' campo por preencher':' campos por preencher'):'fichas completas'}`;estPC()}
+function listaPC(){const k=K(),cd=CD(),cx=ctx(),tm=today().slice(0,7),g=META().graus||[],dv=dividas(),q=liso(UI.q.trim()),f=UI.f,todos=Object.values(cx.athletes);if(!$('#lista'))return;
+  const saiu=a=>{const e=L.enr(a,k);return e&&e.ate&&e.ate<tm?1:0},passa={ins:a=>L.enr(a,k),deve:a=>L.enr(a,k)&&soma(dv[a.id]),campos:a=>L.enr(a,k)&&faltaF(a),fora:a=>!L.enr(a,k),todos:()=>true},n=x=>{const c=todos.filter(passa[x]).length;return c?' '+c:''};
+  $('#filtros').innerHTML=[['ins','Inscritos'],['campos','Por preencher'+n('campos')],['deve','Em falta'+n('deve')],['fora','Não inscritos'],['todos','Todos']].map(([v,l])=>`<button class="pil${f===v?' on':''}" aria-pressed="${f===v}" data-a="filtro" data-t="${v}">${l}</button>`).join('');
+  const as=todos.filter(a=>(passa[f]||passa.ins)(a)&&(!q||liso(a.nome).includes(q)||liso(nameOf(a)).includes(q)||String(a.fnkp||'').includes(q)||String(a.awikp||'').includes(q))).sort((a,b)=>saiu(a)-saiu(b)||g.indexOf(b.grau)-g.indexOf(a.grau)||nameOf(a).localeCompare(nameOf(b)));
+  const cel=(a,c,lab)=>{const v=a[c]||'',at=`data-c="cel" data-k="${c}" data-id="${esc(a.id)}" aria-label="${lab} de ${esc(nameOf(a))}"`;
+    if(c==='grau')return `<td><span class="cg">${cinto(v)}<select class="ce" ${at}>${['',...new Set([...g,...(v?[v]:[])])].map(x=>`<option value="${esc(x)}"${x===v?' selected':''}>${esc(x||'Escolher')}</option>`).join('')}</select></span></td>`;
+    return `<td><input class="ce${v?'':' vz'} c-${c}" ${at} value="${esc(c==='nasc'?dPt(v):v)}" placeholder="${OBR.includes(c)?'Falta':''}" autocomplete="off" spellcheck="false"${c==='tel'?' inputmode="tel"':''}></td>`};
+  const linha=a=>{const e=L.enr(a,k),d=soma(dv[a.id]),nm=esc(nameOf(a));return `<tr data-id="${esc(a.id)}"${saiu(a)?' class="saiu"':''}><th scope="row"><button data-a="ficha" data-id="${esc(a.id)}">${nm}</button></th>${CPC.map(([c,l])=>cel(a,c,l)).join('')}<td class="pg">${e?`<button class="${d?'deve':''}" data-a="pagar" data-id="${esc(a.id)}" aria-label="Pagamentos de ${nm}${d?', '+din(d)+' por pagar':', em dia'}">${d?din(d):'Em dia'}</button>`:`<button data-a="inscrever" data-id="${esc(a.id)}" aria-label="Inscrever ${nm}">Inscrever</button>`}</td></tr>`};
+  const grupos=[...cd.turmas.map(t=>[t.nome,as.filter(a=>L.enr(a,k)?.turma===t.id)]),['Não inscritos',as.filter(a=>!L.enr(a,k))]].filter(x=>x[1].length);
+  $('#lista').innerHTML=grupos.length?`<table class="tpc"><thead><tr><th>Nome</th>${CPC.map(c=>`<th>${c[1]}</th>`).join('')}<th class="pg">Por pagar</th></tr></thead>${grupos.map(([t,l])=>`<tbody><tr class="tgr"><th colspan="7" scope="rowgroup">${esc(t)}</th></tr>${l.map(linha).join('')}</tbody>`).join('')}</table>`:`<p class="vazio">${q?'Nenhum atleta com esse nome.':f==='campos'?'Fichas todas preenchidas.':f==='deve'?'Ninguém com pagamentos em falta.':f==='fora'?'Todos inscritos nesta época.':'Ainda ninguém inscrito nesta época.'}</p>`;
+  selPC();resPC()}
+const selPC=()=>document.querySelectorAll('.tpc tr[data-id]').forEach(t=>t.classList.toggle('sel',!!UI.folha&&UI.folha===vFicha&&t.dataset.id===UI.at));
+const pilha=[];
+function gravaCel(l){const was=[];for(const [id,k,v] of l){const a=copy(ctx().athletes[id]);if(!a||(a[k]||'')===v)continue;was.push([id,k,a[k]||'']);a[k]=v;put('athletes',id,a)}if(was.length)pilha.push([UI.club,was]);return was.length}
+function pintaCel(t,k,v){t.value=t.defaultValue=k==='nasc'?dPt(v):v;if(t.tagName==='SELECT'){const c=t.parentNode.querySelector('.cinto');if(c)c.outerHTML=cinto(v)}else t.classList.toggle('vz',!v)}
+MUDA.cel=t=>{const {id,k}=t.dataset,v=leCel(k,t.value),old=ctx().athletes[id]?.[k]||'';if(v==null){aviso('Escreve a data assim: 02/05/2015');pintaCel(t,k,old);return}
+  if(v&&(k==='fnkp'||k==='awikp')){const o=Object.values(ctx().athletes).find(a=>a.id!==id&&String(a[k]||'')===v);if(o)aviso(`${nameOf(o)} já tem este número`)}
+  gravaCel([[id,k,v]]);pintaCel(t,k,v);resPC();if(UI.folha===vFicha&&UI.at===id)vFicha()};
+function desfazCel(){while(pilha.length&&pilha.at(-1)[0]!==UI.club)pilha.pop();const p=pilha.pop();if(!p){aviso('Nada para desfazer');return}for(const [id,k,v] of p[1]){const a=copy(ctx().athletes[id]);if(a){a[k]=v;put('athletes',id,a)}}const e=document.activeElement,f=e?.classList?.contains('ce')?[e.dataset.id,e.dataset.k]:null;listaPC();if(UI.folha===vFicha)vFicha();if(f)focaCel(...f);aviso('Desfeito')}
+const focaCel=(id,k)=>{const e=document.querySelector(`.ce[data-id="${CSS.escape(id)}"][data-k="${k}"]`);if(e){e.focus();e.select?.()}return !!e};
+A.listaPC=()=>{fechar(true);abreNovo();A.novoLista()};
+{const f=A.ficha;A.ficha=d=>{f(d);if(PC())selPC()}}
+document.addEventListener('focusin',e=>{const t=e.target;if(!t.classList?.contains('ce'))return;t.select?.();if(UI.folha===vFicha&&UI.at!==t.dataset.id){UI.at=t.dataset.id;vFicha();selPC()}});
+document.addEventListener('keydown',e=>{const t=e.target,c=t.classList?.contains('ce');if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&PC()&&UI.tab==='atletas'&&(c?t.tagName==='SELECT'||t.value===t.defaultValue:t===document.body||t.tagName==='BUTTON')){e.preventDefault();desfazCel();return}
+  if(!c)return;if(e.key==='Escape'){e.stopImmediatePropagation();if(t.tagName!=='SELECT')t.value=t.defaultValue;t.blur();return}
+  const d=e.key==='Enter'?(e.shiftKey?-1:1):t.tagName!=='SELECT'&&e.key==='ArrowDown'?1:t.tagName!=='SELECT'&&e.key==='ArrowUp'?-1:0;if(!d)return;e.preventDefault();const l=[...document.querySelectorAll(`.ce[data-k="${t.dataset.k}"]`)],n=l[l.indexOf(t)+d];if(n)n.focus();else t.blur()},true);
+// colar várias linhas ou colunas vindas do Excel
+document.addEventListener('paste',e=>{const t=e.target;if(!t.classList?.contains('ce')||t.tagName==='SELECT')return;const tx=(e.clipboardData?.getData('text/plain')||'').replace(/\r/g,'').replace(/\n+$/,'');if(!/[\n\t]/.test(tx))return;e.preventDefault();
+  const ids=[...document.querySelectorAll('.tpc tr[data-id]')].map(x=>x.dataset.id),i=ids.indexOf(t.dataset.id),j=CPC.findIndex(c=>c[0]===t.dataset.k),l=[];let mau=0,fora=0;
+  tx.split('\n').forEach((r,y)=>r.split('\t').forEach((v,x)=>{if(!v.trim())return;const id=ids[i+y],c=CPC[j+x]?.[0];if(!id||!c){fora++;return}const w=leCel(c,v);if(w==null){mau++;return}l.push([id,c,w])}));
+  const n=gravaCel(l),k=t.dataset.k,id=t.dataset.id;t.value=t.defaultValue;listaPC();if(UI.folha===vFicha)vFicha();focaCel(id,k);aviso(`${n} ${n===1?'campo preenchido':'campos preenchidos'}${mau+fora?`, ${mau+fora} por colar`:''}`)});
+
 /* ---------- arranque ---------- */
 // não redesenha por cima de quem está a escrever ou a arrastar
 const ocupado=()=>{const e=document.activeElement;return D?.on||CR.on||!!e?.closest?.('[data-c],[data-f],[data-g]')||(e?.tagName==='INPUT'&&e.id!=='procura'&&e.value!==e.defaultValue)};
 function onData(){_ctx=null;if(ocupado()){suja=true;return}suja=false;if(UI.club&&DB.clubsLoaded&&!DB.clubs[UI.club]?.doc)UI.club=null;
-  if(UI.folha&&UI.club){const n=document.activeElement?.id==='nota';UI.folha();if(n)$('#nota')?.focus()}else{const n=document.activeElement?.id;if(n==='procura')listaAtletas();else{render();if(n==='nova')$('#nova')?.focus()}}}
+  if(UI.folha&&UI.club){const n=document.activeElement?.id==='nota';if(PC())render();UI.folha();if(n)$('#nota')?.focus()}else{const n=document.activeElement?.id;if(n==='procura')listaAtletas();else{render();if(n==='nova')$('#nova')?.focus()}}}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(suja)onData()},60));
 addEventListener('online',onData);addEventListener('offline',onData);
 // a app pode ficar aberta de um dia para o outro
