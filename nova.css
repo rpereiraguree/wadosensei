@@ -288,3 +288,4 @@ i.falta{border:1.5px solid rgba(255,255,255,.35);color:#DADADD}i.cobrado{backgro
 
 .visor.amplo{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .tpe.ult{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}.tpe.ult .txt{margin:0}
+.tseg{margin:10px 0 14px;font-size:13px;line-height:18px}
