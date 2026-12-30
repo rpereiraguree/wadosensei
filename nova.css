@@ -459,3 +459,5 @@ i.falta{border:1.5px solid rgba(255,255,255,.35);color:#DADADD}i.cobrado{backgro
 .pc.cen .folha .ftopo{padding:26px 36px 18px}.pc.cen .folha .t22{font-size:28px;line-height:33px}.pc.cen .folha .lista{flex:0 1 auto;min-height:140px;padding:4px 36px 28px}.pc.cen .folha :is(.fpag,.fpe,.tpe){padding-left:36px;padding-right:36px}.pc.cen .folha .fpag .cheio{width:auto;min-width:240px}
 .pc.cen .folha #cal,.pc.cen .folha canvas{display:block;width:auto;max-width:min(100%,540px);margin-left:auto;margin-right:auto}
 .pc #legenda span{margin-left:9px;font-weight:400;color:#E4E4E6}
+.aula .quando{display:block;margin-top:2px;font-size:13px;line-height:18px;font-weight:600;color:#fff;text-align:left;white-space:nowrap}.aula.canc .quando{color:inherit}
+body:not(.pc) .aula{min-height:258px}
