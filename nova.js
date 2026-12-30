@@ -154,8 +154,7 @@ const agoraH=()=>{const d=new Date();return L.pad(d.getHours())+':'+L.pad(d.getM
 // a próxima aula: a primeira que ainda não acabou
 function proxima(){const t=today(),h=agoraH();for(const d of DIAS)if(d.data>=t)for(const s of d.ss)if(s.estado!=='cancelada'&&(d.data>t||(s.fim||s.ini||'')>=h))return s.id;return null}
 function legenda(d){if(!d)return'';if(d.pausa)return !PC()?'Sem aulas':emPausa(d)?`${d.pausa}, sem aulas até ${dMes(d.ate)}`:`Sem aulas, ${entreD(d)}`;const r=d.ss.find(s=>s.tipo==='reposicao');if(r){const o=(r.repoe||[]).map(id=>CL().sessions[id]?.data||id.split('_')[0]).sort()[0];return 'Reposição'+(o?' de '+dMes(o):'')}
-  if(d.ss.some(s=>s.tipo==='extra'))return'Aula extra';if(!d.ss.length)return'Evento';
-  const sg=segunda(d.data),ds=[];for(let i=0;i<7;i++){const x=L.addDays(sg,i);if(L.slotsOn(CD(),x).length)ds.push(x)}const n=ds.indexOf(d.data)+1;return `Semana ${semanaDe(d.data)}${n?', Dia '+n:''}`}
+  if(d.ss.some(s=>s.tipo==='extra'))return'Aula extra';if(!d.ss.length)return'Evento'; return `Semana ${semanaDe(d.data)}`}
 function vAula(s,larga,claro){const t=turma(s.turma),fut=s.data>today();const f=s.fim?'até '+esc(s.fim):'';
   if(s.estado==='cancelada'){const r=L.reposedBy(CL().sessions,s.id);return `<div class="aula canc${larga}"><button class="cab" data-a="alterar" data-id="${esc(s.id)}" aria-label="Alterar a aula de ${esc(t.nome)}"><span class="l1"><b>${esc(t.nome)}</b><span>${f}</span></span><div class="num">${esc(s.ini)}</div></button><div class="nota">Cancelada${s.motivo?': '+esc(s.motivo):''}. ${r?'Reposta '+dCurto(r.data)+' '+L.mShort(r.data).toLowerCase()+'.':'Por repor.'}</div>${r?'':'<button class="ir" data-a="alterar" data-id="${esc(s.id)}">Repor</button>'}</div>`}
   const rep=s.tipo&&s.tipo!=='normal',P=Object.values(s.pres||{}).filter(v=>v==='P').length,ex=expectedList(s).length,tot=rep?P:Math.max(ex,P);
@@ -181,6 +180,8 @@ function vPausa(d){return `<div class="dia"><div class="aula larga pausa"><div c
 function poe(anima){const f=$('#fila'),t=$('#titulo');if(!t)return;if(!f){t.textContent=dLongo(today());return}const i=idx(),d=DIAS[i];
   if(!anima)f.classList.add('mexe');f.style.transform=PC()?`translateX(${-f.children[i].offsetLeft}px)`:`translateX(calc(${-i} * (100% + 10px)))`;if(!anima){f.offsetWidth;f.classList.remove('mexe')}
   t.textContent=emPausa(d)?'Hoje, '+dMes(today()):d.pausa?d.pausa:d.data===today()?'Hoje, '+dMes(d.data):dLongo(d.data);$('#legenda').textContent=legenda(d);
+  // computador: o título é sempre hoje; a data vai por cima da aula (depois de uma pausa, a do dia a seguir)
+  if(PC()){const j=d.pausa&&DIAS[i+1]?i+1:i,g=DIAS[j],l=$('#legenda');t.textContent='Hoje, '+dMes(today());l.style.paddingLeft=f.children[j].offsetLeft-f.children[i].offsetLeft+'px';l.innerHTML=g.pausa?esc(legenda(g)):`${dLongo(g.data)}<span>${esc(legenda(g))}</span>`}
   [...f.children].forEach((x,n)=>{x.inert=PC()?n<i-1||n>i+Math.ceil(($('#roleta').clientWidth||0)/215):n!==i});
   const o=origem(),b=$('#origem'),h=DIAS[o].data===today()||emPausa(DIAS[o]);b.hidden=i===o;b.innerHTML=i<o?`${h?'Hoje':'Próxima aula'}${ic(I.dir,14)}`:`${ic('<path d="M15 5l-7 7 7 7"/>',14)}${h?'Hoje':'Próxima aula'}`}
 const vai=n=>{UI.dia=DIAS[Math.max(0,Math.min(DIAS.length-1,n))].k;poe(true)};
